@@ -1,0 +1,76 @@
+.cod-language-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: #5d6e7e;
+  font: 600 11px/1 Arial, sans-serif;
+  letter-spacing: .045em;
+  white-space: nowrap;
+}
+
+.cod-language-switcher span {
+  color: inherit;
+}
+
+.cod-language-switcher select {
+  appearance: none;
+  -webkit-appearance: none;
+  min-width: 126px;
+  min-height: 36px;
+  padding: 0 34px 0 12px;
+  border: 1px solid #d3dee5;
+  border-radius: 9px;
+  outline: 0;
+  color: #244459;
+  background-color: #f8fafb;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%235d7180' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.7'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9);
+  font: 600 12px/1 Arial, sans-serif;
+  cursor: pointer;
+  transition: border-color .16s ease, background-color .16s ease, box-shadow .16s ease;
+}
+
+.cod-language-switcher select:hover {
+  border-color: #9bb9c8;
+  background-color: #fff;
+}
+
+.cod-language-switcher select:focus-visible {
+  border-color: #287a63;
+  background-color: #fff;
+  box-shadow: 0 0 0 3px rgba(40, 122, 99, .16);
+}
+
+.cod-language-switcher select option {
+  color: #244459;
+  background: #fff;
+}
+
+.cod-language-switcher-floating {
+  position: fixed;
+  z-index: 10020;
+  top: 12px;
+  right: 14px;
+  padding: 7px 10px;
+  border: 1px solid rgba(211, 222, 229, .95);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, .96);
+  box-shadow: 0 5px 18px rgba(30, 50, 70, .13);
+  backdrop-filter: blur(8px);
+}
+
+.cod-appbar .cod-language-switcher { margin-inline-start: auto; }
+.dashboard-header-actions .cod-language-switcher { margin-inline-end: 8px; }
+html[dir="rtl"] .cod-language-switcher-floating { right: auto; left: 14px; }
+html[dir="rtl"] .cod-language-switcher select { padding: 0 12px 0 34px; background-position: left 12px center; }
+html[dir="rtl"] .cod-appbar { flex-direction: row-reverse; }
+html[dir="rtl"] .cod-appbar-context { margin-right: auto; margin-left: 0; }
+
+@media (max-width: 700px) {
+  .cod-language-switcher { gap: 6px; }
+  .cod-language-switcher select { min-width: 108px; min-height: 34px; }
+  .cod-language-switcher-floating { top: 6px; right: 6px; padding: 5px; }
+  .cod-language-switcher-floating span { display: none; }
+}

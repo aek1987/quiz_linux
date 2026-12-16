@@ -1,0 +1,12 @@
+/target/logs/spring.log
+/.idea/
+/target/
+/.vscode/
+/sig-26-8.4.jar.jar
+**/generated/
+**/generated-sources/
+**/generated-src/
+src/main/generated/
+.apt_generated/
+
+/.metadata/

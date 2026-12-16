@@ -1,0 +1,64 @@
+body {
+  font-family: 'Inter', Arial, sans-serif;
+}
+
+#poiMap {
+  height: 500px;
+  width: 100%;
+  border-radius: 8px;
+}
+
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.jsgrid-grid-body {
+  max-height: 500px;
+}
+
+.map-legend {
+  background: #fff;
+  padding: 12px;
+  border-radius: 8px;
+  width: 220px;
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
+}
+
+.map-legend h4 {
+  margin-bottom: 10px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.legend-color {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  display: inline-block;
+  margin-right: 8px;
+  border: 1px solid #ccc;
+}
+
+.modal-lg {
+  max-width: 900px;
+}
+
+.btn-space {
+  margin-right: 8px;
+}
+
+.card {
+  border-radius: 8px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}

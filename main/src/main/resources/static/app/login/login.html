@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#183b53">
+  <title>Connexion | Bootcamp Administration Linux · 5 jours</title>
+  <link href="/img/favicon.ico" rel="icon" type="image/svg+xml">
+  <link rel="stylesheet" href="/dist/css/fonts.css">
+  <link rel="stylesheet" href="/plugins/fontawesome-free/css/all.min.css">
+  <link rel="stylesheet" href="/dist/css/adminlte.min.css">
+  <style>
+    :root {
+      --login-ink: #243744;
+      --login-muted: #687985;
+      --login-green: #285b79;
+      --login-green-dark: #183b53;
+      --login-line: #d8e2e8;
+    }
+
+    body.login-page {
+      min-height: 100vh;
+      padding: 24px;
+      color: var(--login-ink);
+      font-family: 'Source Sans Pro', sans-serif;
+      background: radial-gradient(ellipse at 14% 18%, rgba(40, 91, 121, .1), transparent 34%),
+        linear-gradient(140deg, #f3f6f8 0%, #fff 48%, #e9f1f5 100%);
+    }
+
+    .login-shell { width: min(100%, 450px); }
+    .login-brand { display: flex; align-items: center; gap: 13px; margin: 0 0 20px 4px; }
+    .login-brand-mark {
+      display: grid;
+      width: 48px;
+      height: 48px;
+      place-items: center;
+      border-radius: 13px;
+      background: linear-gradient(145deg, #2f6686, #183b53);
+      box-shadow: 0 8px 20px rgba(24, 59, 83, .2);
+    }
+    .login-brand-mark img { width: 33px; height: 38px; object-fit: contain; }
+    .login-brand-title { margin: 0; color: var(--login-ink); font-size: 1.08rem; font-weight: 700; }
+    .login-brand-subtitle { display: block; margin-top: 2px; color: var(--login-muted); font-size: .82rem; }
+    .login-card {
+      overflow: hidden;
+      border: 1px solid rgba(216, 226, 232, .95);
+      border-radius: 14px;
+      background: #fff;
+      box-shadow: 0 18px 48px rgba(30, 54, 70, .12);
+    }
+    .login-card-accent { height: 5px; background: linear-gradient(90deg, #285b79 0%, #285b79 62%, #c2a15b 62%, #c2a15b 70%, #006233 70%, #006233 82%, #fff 82%, #fff 91%, #c6283d 91%, #c6283d 100%); }
+    .login-card-body { padding: 34px 36px 30px; }
+    .login-heading { margin: 0 0 6px; color: var(--login-ink); font-size: 1.35rem; font-weight: 700; }
+    .login-description { margin: 0 0 25px; color: var(--login-muted); font-size: .92rem; }
+    .form-label { margin-bottom: 6px; color: #3d5066; font-size: .84rem; font-weight: 600; }
+    .input-group { border: 1px solid #d7e0d9; border-radius: 7px; transition: border-color .15s, box-shadow .15s; }
+    .input-group:focus-within { border-color: #7ea6bc; box-shadow: 0 0 0 .18rem rgba(40, 91, 121, .12); }
+    .input-group .form-control { height: 44px; border: 0; box-shadow: none !important; }
+    .input-group-text { border: 0; background: #fff; color: #8494a6; }
+    .login-submit { min-height: 44px; border: 0; border-radius: 7px; background: var(--login-green); font-weight: 600; }
+    .login-submit:hover, .login-submit:focus { background: var(--login-green-dark); }
+    .login-footer { margin-top: 22px; padding-top: 16px; border-top: 1px solid #edf1f5; color: #8391a0; font-size: .78rem; text-align: center; }
+    .login-footer i { margin-right: 5px; color: var(--login-green); }
+    .student-signup-link { display: block; margin: 14px auto 0; padding: 0; border: 0; background: none; color: var(--login-green); font: inherit; font-size: .88rem; font-weight: 600; text-decoration: underline; cursor: pointer; }
+    .signup-dialog { width: min(calc(100% - 32px), 430px); padding: 28px; border: 1px solid var(--login-line); border-radius: 14px; box-shadow: 0 18px 48px rgba(30,54,70,.2); }
+    .signup-dialog::backdrop { background: rgba(20,35,48,.48); }
+    .signup-dialog h2 { margin: 0 0 7px; color: var(--login-ink); font-size: 1.25rem; }
+    .signup-dialog p { color: var(--login-muted); font-size: .9rem; }
+    .signup-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 18px; }
+    .signup-error { min-height: 20px; color: #b42332; font-size: .82rem; }
+    @media (max-width: 480px) {
+      body.login-page { padding: 18px; }
+      .login-card-body { padding: 27px 23px 23px; }
+    }
+  </style>
+</head>
+
+<body class="hold-transition login-page">
+  <main class="login-shell" aria-labelledby="loginHeading">
+    <header class="login-brand">
+      <div class="login-brand-mark" aria-hidden="true"><i class="fab fa-linux" style="color:#fff;font-size:27px" aria-hidden="true"></i></div>
+      <div>
+        <h1 class="login-brand-title">Bootcamp Administration Linux</h1>
+        <span class="login-brand-subtitle">Formation pratique · 5 jours · Ubuntu 16.04 LTS</span>
+      </div>
+    </header>
+
+    <section class="login-card">
+      <div class="login-card-accent"></div>
+      <div class="login-card-body">
+        <h2 class="login-heading" id="loginHeading">Accéder à votre espace de formation</h2>
+        <p class="login-description">Administration Linux, réseau, sécurité et hébergement web. Connectez-vous pour poursuivre votre parcours.</p>
+
+        <form id="studentLoginForm" autocomplete="on">
+          <div class="form-group mb-3">
+            <label class="form-label" for="username">Identifiant</label>
+            <div class="input-group">
+              <input class="form-control" id="username" type="text" name="username" placeholder="Votre identifiant"
+                autocomplete="username" required autofocus>
+              <div class="input-group-append"><span class="input-group-text"><i class="fas fa-user"></i></span></div>
+            </div>
+          </div>
+
+          <div class="form-group mb-4">
+            <label class="form-label" for="password">Mot de passe</label>
+            <div class="input-group">
+              <input class="form-control" id="password" type="password" name="password" placeholder="Votre mot de passe"
+                autocomplete="current-password" required>
+              <div class="input-group-append"><span class="input-group-text"><i class="fas fa-lock"></i></span></div>
+            </div>
+          </div>
+
+          <button class="btn btn-primary btn-block login-submit" type="submit">
+            <i class="fas fa-sign-in-alt mr-2"></i>Se connecter
+          </button>
+          <p class="signup-error" id="studentLoginError" role="alert" aria-live="polite"></p>
+        </form>
+
+        <button class="student-signup-link" id="openStudentSignup" type="button">Créer un compte étudiant</button>
+        <a class="student-signup-link" href="/admin">Connexion professeur</a>
+
+        <div class="login-footer"><i class="fas fa-shield-alt"></i>Laboratoire Ubuntu isolé</div>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="signup-dialog" id="studentSignupDialog" aria-labelledby="studentSignupTitle">
+    <h2 id="studentSignupTitle">Créer un compte étudiant</h2>
+    <p>Créez un identifiant et un mot de passe pour protéger vos cours et votre progression.</p>
+    <form id="studentSignupForm">
+      <div class="form-group">
+        <label class="form-label" for="studentSignupName">Nom d’utilisateur</label>
+        <input class="form-control" id="studentSignupName" name="displayName" maxlength="100" autocomplete="username" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="studentSignupEmail">E-mail (facultatif)</label>
+        <input class="form-control" id="studentSignupEmail" name="email" type="email" maxlength="180" autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="studentSignupPassword">Mot de passe (8 caractères minimum)</label>
+        <input class="form-control" id="studentSignupPassword" name="password" type="password" minlength="8" maxlength="200" autocomplete="new-password" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="studentSignupConfirm">Confirmer le mot de passe</label>
+        <input class="form-control" id="studentSignupConfirm" name="confirmPassword" type="password" minlength="8" maxlength="200" autocomplete="new-password" required>
+      </div>
+      <p class="signup-error" id="studentSignupError" role="alert" aria-live="polite"></p>
+      <div class="signup-actions">
+        <button class="btn btn-default" id="cancelStudentSignup" type="button">Annuler</button>
+        <button class="btn btn-primary" id="submitStudentSignup" type="submit">Créer mon compte</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/plugins/jquery/jquery.min.js"></script>
+  <script src="/plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="/dist/js/adminlte.min.js"></script>
+  <script>
+    const signupDialog=document.querySelector('#studentSignupDialog');
+    document.querySelector('#studentLoginForm').addEventListener('submit',async event=>{
+      event.preventDefault();event.stopImmediatePropagation();
+      const form=event.currentTarget,data=new FormData(form),button=form.querySelector('button[type="submit"]'),error=document.querySelector('#studentLoginError');
+      button.disabled=true;error.textContent='';
+      try{
+        const response=await fetch('/api/quiz/session/student/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:String(data.get('username')).trim(),password:String(data.get('password'))})});
+        const result=await response.json().catch(()=>({}));
+        if(!response.ok||!result.token)throw new Error(result.detail||'Identifiant ou mot de passe invalide.');
+        localStorage.setItem('learnspace-user-v1',JSON.stringify({...result.student,role:'STUDENT'}));localStorage.setItem('learnspace-student-token',result.token);
+        localStorage.removeItem('jwt');localStorage.removeItem('userInfo');sessionStorage.removeItem('learnspace-admin-token');document.cookie='brg-rend-token=; Path=/; Max-Age=0; SameSite=Lax';window.location.assign('/home');
+      }catch(failure){error.textContent=failure.message||'Connexion impossible.';button.disabled=false}
+    });
+    document.querySelector('#openStudentSignup').addEventListener('click',()=>signupDialog.showModal());
+    document.querySelector('#cancelStudentSignup').addEventListener('click',()=>signupDialog.close());
+    document.querySelector('#studentSignupForm').addEventListener('submit',async event=>{
+      event.preventDefault();
+      const form=event.currentTarget,data=new FormData(form),button=document.querySelector('#submitStudentSignup'),error=document.querySelector('#studentSignupError');
+      button.disabled=true;error.textContent='';
+      try{
+        if(data.get('password')!==data.get('confirmPassword'))throw new Error('Les mots de passe ne correspondent pas.');
+        const response=await fetch('/api/quiz/session/student/register',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({displayName:String(data.get('displayName')).trim(),email:String(data.get('email')||'').trim(),level:'BEGINNER',password:String(data.get('password'))})});
+        const result=await response.json().catch(()=>({}));
+        if(!response.ok||!result.token)throw new Error(result.detail||'Impossible de créer le compte étudiant.');
+        const student={...result.student,role:'STUDENT'};
+        localStorage.setItem('learnspace-user-v1',JSON.stringify(student));localStorage.setItem('learnspace-student-token',result.token);
+        localStorage.removeItem('jwt');localStorage.removeItem('userInfo');sessionStorage.removeItem('learnspace-admin-token');
+        document.cookie='brg-rend-token=; Path=/; Max-Age=0; SameSite=Lax';
+        window.location.assign('/home');
+      }catch(failure){error.textContent=failure.message||'Impossible de créer le compte étudiant.';button.disabled=false}
+    });
+  </script>
+</body>
+
+</html>
+
+

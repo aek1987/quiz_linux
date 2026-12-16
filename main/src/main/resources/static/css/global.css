@@ -1,0 +1,81 @@
+#map {
+  height: 400px;
+  width: 100%;
+  border-radius: 8px;
+  margin-top: 10px;
+}
+.export-buttons {
+  margin-bottom: 10px;
+}
+
+.tree-level, .tree-sub {
+  list-style: none;
+  padding-left: 15px;
+}
+
+.node-item {
+  cursor: pointer;
+  padding: 5px 8px;
+  font-weight: 600;
+  color: #0056b3;
+  border-radius: 4px;
+}
+
+.node-item:hover {
+  background-color: #e9f2ff;
+}
+
+.node-leaf {
+  cursor: pointer;
+  padding: 4px 10px;
+  color: #333;
+}
+
+.node-leaf:hover {
+  background-color: #f3f3f3;
+}
+
+.selected {
+  background-color: #007bff !important;
+  color: white !important;
+}
+
+
+/* Overall font */
+.jsgrid {
+  font-size: 12px;
+}
+
+/* Header */
+.jsgrid-header-cell {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 5px;
+  white-space: nowrap;
+}
+
+/* Data cells */
+.jsgrid-cell {
+  font-size: 12px;
+  padding: 4px 5px;
+  line-height: 1.2;
+}
+
+/* Inputs while editing */
+.jsgrid input,
+.jsgrid select {
+  font-size: 12px;
+  padding: 2px 4px;
+  height: 26px;
+}
+
+/* Pager */
+.jsgrid-pager {
+  font-size: 12px;
+}
+.btn-route-action {
+  width: 220px;
+  text-align: center;
+}
+
+#btnMapFullscreen { position: absolute; z-index: 1200; left: 8px; top: 75px; width: 40px; height: 40px; padding: 0; border: 1px solid #d3dce7; border-radius: 8px; background: #fff; box-shadow: 0 2px 9px #10203926; color: #223b59; }

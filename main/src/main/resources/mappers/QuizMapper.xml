@@ -1,0 +1,301 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="dz.quiz.quiz.QuizMapper">
+    <resultMap id="course" type="dz.quiz.quiz.QuizModels$Course">
+        <id property="id" column="id"/>
+        <result property="title" column="title"/>
+        <result property="description" column="description"/>
+        <result property="category" column="category"/>
+        <result property="published" column="published"/>
+        <result property="questionCount" column="question_count"/>
+        <result property="attemptCount" column="attempt_count"/>
+    </resultMap>
+    <resultMap id="answer" type="dz.quiz.quiz.QuizModels$Answer">
+        <id property="id" column="id"/>
+        <result property="text" column="answer_text"/>
+        <result property="correct" column="is_correct"/>
+    </resultMap>
+    <resultMap id="question" type="dz.quiz.quiz.QuizModels$Question">
+        <id property="id" column="id"/>
+        <result property="courseId" column="course_id"/>
+        <result property="courseTitle" column="course_title"/>
+        <result property="difficulty" column="difficulty"/>
+        <result property="prompt" column="prompt"/>
+        <result property="explanation" column="explanation"/>
+        <result property="partNo" column="part_no"/>
+        <collection property="answers" ofType="dz.quiz.quiz.QuizModels$Answer" select="answers" column="id"/>
+    </resultMap>
+    <resultMap id="student" type="dz.quiz.quiz.QuizModels$Student">
+        <id property="id" column="id"/>
+        <result property="login" column="login"/>
+        <result property="displayName" column="display_name"/>
+        <result property="email" column="email"/>
+        <result property="level" column="level"/>
+        <result property="status" column="status"/>
+        <result property="role" column="role"/>
+        <result property="attemptCount" column="attempt_count"/>
+        <result property="averageScore" column="average_score"/>
+    </resultMap>
+    <resultMap id="attempt" type="dz.quiz.quiz.QuizModels$Attempt">
+        <id property="id" column="id"/>
+        <result property="courseId" column="course_id"/>
+        <result property="courseTitle" column="course_title"/>
+        <result property="studentId" column="student_id"/>
+        <result property="studentName" column="student_name"/>
+        <result property="difficulty" column="difficulty"/>
+        <result property="partNo" column="lab_no"/>
+        <result property="score" column="score"/>
+        <result property="total" column="total"/>
+        <result property="startedAt" column="started_at"/>
+        <result property="completedAt" column="completed_at"/>
+        <result property="durationMs" column="duration_ms"/>
+    </resultMap>
+    <resultMap id="courseLab" type="dz.quiz.quiz.QuizModels$CourseLab">
+        <id property="id" column="id"/>
+        <result property="labNo" column="lab_no"/>
+        <result property="title" column="title"/>
+        <result property="activated" column="activated"/>
+        <result property="questionCount" column="question_count"/>
+    </resultMap>
+    <resultMap id="leaderboardEntry" type="dz.quiz.quiz.QuizModels$LeaderboardEntry">
+        <id property="studentId" column="student_id"/>
+        <result property="displayName" column="display_name"/>
+        <result property="login" column="login"/>
+        <result property="score" column="score"/>
+        <result property="total" column="total"/>
+        <result property="durationMs" column="duration_ms"/>
+    </resultMap>
+    <resultMap id="note" type="dz.quiz.quiz.QuizModels$Note">
+        <id property="id" column="id"/>
+        <result property="courseId" column="course_id"/>
+        <result property="courseTitle" column="course_title"/>
+        <result property="body" column="body"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+    <select id="courses" resultMap="course">SELECT c.*,(SELECT COUNT(*) FROM quiz_questions q WHERE q.course_id=c.id)
+        question_count,(SELECT COUNT(*) FROM quiz_attempts a WHERE a.course_id=c.id) attempt_count FROM quiz_courses c <if
+                test="!admin">WHERE published=1
+        </if> ORDER BY CASE substr(c.title,1,6)
+        WHEN 'Day 1:' THEN 0 WHEN 'Day 2:' THEN 1 WHEN 'Day 3:' THEN 2
+        WHEN 'Day 4:' THEN 3 WHEN 'Day 5:' THEN 4 ELSE 5 END, c.updated_at DESC
+    </select>
+    <select id="course" resultMap="course">SELECT *,0 question_count,0 attempt_count FROM quiz_courses WHERE id=#{id}
+    </select>
+    <insert id="insertCourse">INSERT INTO quiz_courses(title,description,category,published)
+        VALUES(#{title},#{description},#{category},#{published})
+    </insert>
+    <select id="lastCourseId" resultType="long">SELECT last_insert_rowid()</select>
+    <update id="updateCourse">UPDATE quiz_courses SET
+        title=#{input.title},description=#{input.description},category=#{input.category},published=#{input.published},updated_at=CURRENT_TIMESTAMP
+        WHERE id=#{id}
+    </update>
+    <delete id="deleteCourse">DELETE FROM quiz_courses WHERE id=#{id}</delete>
+    <select id="labs" resultMap="courseLab">
+        SELECT l.*,COUNT(q.id) AS question_count FROM quiz_labs l
+        LEFT JOIN quiz_questions q ON q.lab_id=l.id
+        WHERE l.course_id=#{courseId} GROUP BY l.id ORDER BY l.lab_no
+    </select>
+    <select id="lab" resultMap="courseLab">
+        SELECT l.*,COUNT(q.id) AS question_count FROM quiz_labs l
+        LEFT JOIN quiz_questions q ON q.lab_id=l.id
+        WHERE l.course_id=#{courseId} AND l.lab_no=#{labNo} GROUP BY l.id
+    </select>
+    <insert id="insertLab">
+        INSERT INTO quiz_labs(course_id,lab_no,title,activated)
+        SELECT #{courseId},COALESCE(MAX(lab_no),0)+1,#{title},
+        CASE WHEN COALESCE(MAX(lab_no),0)+1=1 THEN 1 ELSE 0 END
+        FROM quiz_labs WHERE course_id=#{courseId}
+    </insert>
+    <update id="setLabActivated">
+        UPDATE quiz_labs SET activated=#{activated} WHERE course_id=#{courseId} AND lab_no=#{labNo} AND lab_no &gt; 1
+    </update>
+    <select id="questions" resultMap="question">
+        SELECT q.id,q.course_id,l.lab_no AS part_no,c.title AS course_title,q.difficulty,q.prompt,q.explanation
+        FROM quiz_questions q JOIN quiz_courses c ON c.id=q.course_id JOIN quiz_labs l ON l.id=q.lab_id
+        WHERE (#{courseId} IS NULL OR q.course_id=#{courseId}) AND (#{difficulty} IS NULL OR
+        q.difficulty=#{difficulty}) ORDER BY q.id
+    </select>
+    <select id="studentQuestions" resultMap="question">
+        SELECT q.id,q.course_id,l.lab_no AS part_no,c.title AS course_title,q.difficulty,q.prompt,q.explanation
+        FROM quiz_questions q JOIN quiz_courses c ON c.id=q.course_id JOIN quiz_labs l ON l.id=q.lab_id
+        WHERE q.course_id=#{courseId} AND q.difficulty=#{difficulty} AND l.lab_no=#{partNo}
+        AND l.activated=1 AND c.published=1
+        ORDER BY RANDOM()
+    </select>
+    <resultMap id="partProgress" type="dz.quiz.quiz.QuizModels$PartProgress">
+        <result property="partNo" column="lab_no"/>
+        <result property="total" column="total"/>
+        <result property="solved" column="solved"/>
+        <result property="activated" column="activated"/>
+        <result property="title" column="title"/>
+    </resultMap>
+    <select id="partProgress" resultMap="partProgress">
+        SELECT l.lab_no,l.title,l.activated,COUNT(q.id) AS total,
+        COALESCE(SUM(CASE WHEN EXISTS (
+            SELECT 1 FROM quiz_results r JOIN quiz_attempts a ON a.id=r.attempt_id
+            WHERE r.question_id=q.id AND r.correct=1 AND a.student_id=#{studentId}
+        ) THEN 1 ELSE 0 END),0) AS solved
+        FROM quiz_labs l LEFT JOIN quiz_questions q ON q.lab_id=l.id AND q.difficulty=#{difficulty}
+        WHERE l.course_id=#{courseId}
+        GROUP BY l.id ORDER BY l.lab_no
+    </select>
+    <select id="answers" resultMap="answer">SELECT id,answer_text,is_correct FROM quiz_answers WHERE question_id=#{questionId}
+        ORDER BY position,id
+    </select>
+    <insert id="insertQuestion">INSERT INTO quiz_questions(course_id,difficulty,prompt,explanation,lab_id)
+        VALUES(#{input.courseId},#{input.difficulty},#{input.prompt},#{input.explanation},#{labId})
+    </insert>
+    <select id="lastQuestionId" resultType="long">SELECT last_insert_rowid()</select>
+    <insert id="insertAnswer">INSERT INTO quiz_answers(question_id,answer_text,is_correct,position)
+        VALUES(#{questionId},#{text},#{correct},#{position})
+    </insert>
+    <update id="updateQuestion">UPDATE quiz_questions SET
+        course_id=#{input.courseId},difficulty=#{input.difficulty},prompt=#{input.prompt},explanation=#{input.explanation},lab_id=#{labId}
+        WHERE id=#{id}
+    </update>
+    <delete id="deleteAnswers">DELETE FROM quiz_answers WHERE question_id=#{questionId}</delete>
+    <delete id="deleteQuestion">DELETE FROM quiz_questions WHERE id=#{id}</delete>
+    <insert id="insertStudent">INSERT INTO quiz_students(login,display_name,email) VALUES(#{login},#{name},#{email}) ON
+        CONFLICT(login) DO NOTHING
+    </insert>
+    <insert id="insertStudentAccount">INSERT INTO quiz_students(login,display_name,email,level) VALUES(#{login},#{name},#{email},#{level})</insert>
+    <insert id="saveStudentPassword">INSERT INTO quiz_account_credentials(student_id,password_hash) VALUES(#{studentId},#{passwordHash})</insert>
+    <insert id="updateStudentPassword">INSERT INTO quiz_account_credentials(student_id,password_hash) VALUES(#{studentId},#{passwordHash}) ON CONFLICT(student_id) DO UPDATE SET password_hash=excluded.password_hash</insert>
+    <select id="studentPasswordHash" resultType="string">SELECT c.password_hash FROM quiz_account_credentials c JOIN quiz_students s ON s.id=c.student_id WHERE s.login=#{login}</select>
+    <select id="studentByLogin" resultMap="student">SELECT s.*,(SELECT COUNT(*) FROM quiz_attempts a WHERE
+        a.student_id=s.id AND a.completed_at IS NOT NULL) attempt_count,COALESCE((SELECT
+        ROUND(AVG(100.0*a.score/NULLIF(a.total,0))) FROM quiz_attempts a WHERE a.student_id=s.id AND a.completed_at IS
+        NOT NULL),0) average_score FROM quiz_students s WHERE login=#{login}
+    </select>
+    <select id="findStudentByLogin" resultMap="student">SELECT s.*,(SELECT COUNT(*) FROM quiz_attempts a WHERE s.id=a.student_id AND a.completed_at IS NOT NULL) attempt_count,COALESCE((SELECT ROUND(AVG(100.0*a.score/NULLIF(a.total,0))) FROM quiz_attempts a WHERE s.id=a.student_id AND a.completed_at IS NOT NULL),0) average_score FROM quiz_students s WHERE s.login=#{login}</select>
+    <select id="studentById" resultMap="student">SELECT s.*,(SELECT COUNT(*) FROM quiz_attempts a WHERE
+        a.student_id=s.id AND a.completed_at IS NOT NULL) attempt_count,COALESCE((SELECT
+        ROUND(AVG(100.0*a.score/NULLIF(a.total,0))) FROM quiz_attempts a WHERE a.student_id=s.id AND a.completed_at IS
+        NOT NULL),0) average_score FROM quiz_students s WHERE id=#{id}
+    </select>
+    <select id="students" resultMap="student">SELECT s.*,(SELECT COUNT(*) FROM quiz_attempts a WHERE a.student_id=s.id
+        AND a.completed_at IS NOT NULL) attempt_count,COALESCE((SELECT ROUND(AVG(100.0*a.score/NULLIF(a.total,0))) FROM
+        quiz_attempts a WHERE a.student_id=s.id AND a.completed_at IS NOT NULL),0) average_score FROM quiz_students s
+        ORDER BY created_at DESC
+    </select>
+    <update id="updateStudentProfile">UPDATE quiz_students SET display_name=#{name},email=#{email},level=#{level} WHERE
+        id=#{id}
+    </update>
+    <update id="updateStudentAdmin">UPDATE quiz_students SET
+        display_name=#{input.displayName},email=#{input.email},level=#{input.level},status=#{input.status},role=#{input.role}
+        WHERE id=#{id}
+    </update>
+    <update id="markStudentAdmin">UPDATE quiz_students SET role='ADMIN' WHERE id=#{id}</update>
+    <insert id="insertAttempt">INSERT INTO
+        quiz_attempts(student_id,course_id,difficulty,part_no,lab_id,total,started_at)
+        VALUES(#{studentId},#{courseId},#{difficulty},CASE WHEN #{partNo} &gt;= 1 THEN #{partNo} ELSE 1
+        END,#{labId},#{total},strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+    </insert>
+    <select id="lastAttemptId" resultType="long">SELECT last_insert_rowid()</select>
+    <select id="pendingAttempt" resultMap="attempt">
+        SELECT a.*,l.lab_no,c.title AS course_title,s.display_name AS student_name
+        FROM quiz_attempts a JOIN quiz_labs l ON l.id=a.lab_id
+        JOIN quiz_courses c ON c.id=a.course_id JOIN quiz_students s ON s.id=a.student_id
+        WHERE a.id=#{id} AND a.student_id=#{studentId} AND a.course_id=#{courseId} AND a.completed_at IS NULL
+    </select>
+    <select id="correctAnswer" resultType="int">SELECT COUNT(*) FROM quiz_answers WHERE id=#{answerId} AND
+        question_id=#{questionId} AND is_correct=1
+    </select>
+    <select id="answerBelongsToQuestion" resultType="int">SELECT COUNT(*) FROM quiz_answers WHERE id=#{answerId} AND question_id=#{questionId}</select>
+    <insert id="insertResult">INSERT INTO quiz_results(attempt_id,question_id,answer_id,correct)
+        VALUES(#{attemptId},#{questionId},#{answerId},#{correct})
+    </insert>
+    <update id="finishAttempt">UPDATE quiz_attempts SET score=#{score},
+        completed_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),
+        duration_ms=MAX(1,CAST((julianday(strftime('%Y-%m-%dT%H:%M:%fZ','now'))-julianday(started_at))*86400000 AS
+        INTEGER))
+        WHERE id=#{id} AND completed_at IS NULL
+    </update>
+    <select id="attempts" resultMap="attempt">SELECT a.*,l.lab_no,c.title course_title,s.display_name student_name FROM
+        quiz_attempts a JOIN quiz_courses c
+        ON c.id=a.course_id JOIN quiz_labs l ON l.id=a.lab_id JOIN quiz_students s ON s.id=a.student_id
+        WHERE a.completed_at IS NOT NULL AND (#{studentId} IS NULL OR a.student_id=#{studentId}) ORDER BY a.started_at
+        DESC
+    </select>
+    <select id="leaderboard" resultMap="leaderboardEntry">
+        WITH ranked_attempts AS (
+        SELECT a.student_id,s.display_name,a.score,a.total,a.duration_ms,a.completed_at,a.id,
+        ROW_NUMBER() OVER (PARTITION BY a.student_id ORDER BY 1.0*a.score/a.total DESC,a.duration_ms ASC,a.completed_at
+        ASC,a.id ASC) AS personal_rank
+        FROM quiz_attempts a JOIN quiz_students s ON s.id=a.student_id
+        WHERE a.course_id=#{courseId} AND a.lab_id=#{labId} AND a.difficulty=#{difficulty}
+        AND a.completed_at IS NOT NULL AND a.total &gt; 0 AND a.duration_ms &gt; 0
+        )
+        SELECT student_id,display_name,score,total,duration_ms FROM ranked_attempts WHERE personal_rank=1
+        ORDER BY 1.0*score/total DESC,duration_ms ASC,display_name COLLATE NOCASE ASC,student_id ASC
+    </select>
+    <select id="simulationLeaderboard" resultMap="leaderboardEntry">
+        SELECT s.id AS student_id,s.login,s.display_name,a.score,a.total,a.duration_ms
+        FROM quiz_attempts a JOIN quiz_students s ON s.id=a.student_id
+        WHERE a.course_id=#{courseId} AND a.lab_id=#{labId} AND a.difficulty=#{difficulty}
+        AND a.completed_at IS NOT NULL AND a.total &gt; 0 AND a.duration_ms &gt; 0
+        AND substr(s.login,1,length(#{loginPrefix}))=#{loginPrefix}
+        AND substr(COALESCE(s.email,''),1,length(#{emailPrefix}))=#{emailPrefix}
+        ORDER BY 1.0*a.score/a.total DESC,a.duration_ms ASC,s.display_name COLLATE NOCASE ASC,s.id ASC
+    </select>
+    <insert id="insertSimulationRun">
+        INSERT INTO quiz_simulation_runs(run_id,course_id,lab_id,lab_no,difficulty)
+        VALUES(#{runId},#{courseId},#{labId},#{labNo},#{difficulty})
+    </insert>
+    <select id="simulationRun" resultType="map">
+        SELECT run_id AS runId,course_id AS courseId,lab_id AS labId,lab_no AS labNo,difficulty
+        FROM quiz_simulation_runs WHERE run_id=#{runId}
+    </select>
+    <delete id="deleteSimulationRun">DELETE FROM quiz_simulation_runs WHERE run_id=#{runId}</delete>
+    <update id="finishSimulationAttempt">
+        UPDATE quiz_attempts
+        SET score=#{score},duration_ms=#{durationMs},
+        completed_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),
+        started_at=strftime('%Y-%m-%dT%H:%M:%fZ',julianday('now')-#{durationMs}/86400000.0)
+        WHERE id=#{id} AND completed_at IS NULL
+    </update>
+    <delete id="deleteSimulationResults">
+        DELETE FROM quiz_results WHERE attempt_id IN (
+        SELECT a.id FROM quiz_attempts a JOIN quiz_students s ON s.id=a.student_id
+        WHERE substr(s.login,1,length(#{loginPrefix}))=#{loginPrefix}
+        AND substr(COALESCE(s.email,''),1,length(#{emailPrefix}))=#{emailPrefix})
+    </delete>
+    <delete id="deleteSimulationAttempts">
+        DELETE FROM quiz_attempts WHERE student_id IN (
+        SELECT s.id FROM quiz_students s WHERE substr(s.login,1,length(#{loginPrefix}))=#{loginPrefix}
+        AND substr(COALESCE(s.email,''),1,length(#{emailPrefix}))=#{emailPrefix})
+    </delete>
+    <delete id="deleteSimulationNotes">
+        DELETE FROM quiz_notes WHERE student_id IN (
+        SELECT s.id FROM quiz_students s WHERE substr(s.login,1,length(#{loginPrefix}))=#{loginPrefix}
+        AND substr(COALESCE(s.email,''),1,length(#{emailPrefix}))=#{emailPrefix})
+    </delete>
+    <delete id="deleteSimulationCredentials">
+        DELETE FROM quiz_account_credentials WHERE student_id IN (
+        SELECT s.id FROM quiz_students s WHERE substr(s.login,1,length(#{loginPrefix}))=#{loginPrefix}
+        AND substr(COALESCE(s.email,''),1,length(#{emailPrefix}))=#{emailPrefix})
+    </delete>
+    <delete id="deleteSimulationStudents">
+        DELETE FROM quiz_students WHERE substr(login,1,length(#{loginPrefix}))=#{loginPrefix}
+        AND substr(COALESCE(email,''),1,length(#{emailPrefix}))=#{emailPrefix}
+    </delete>
+    <select id="averageScore" resultType="int">SELECT COALESCE(ROUND(AVG(100.0*score/NULLIF(total,0))),0) FROM
+        quiz_attempts WHERE student_id=#{studentId} AND completed_at IS NOT NULL
+    </select>
+    <select id="attemptCount" resultType="int">SELECT COUNT(*) FROM quiz_attempts WHERE student_id=#{studentId} AND
+        completed_at IS NOT NULL
+    </select>
+    <select id="notes" resultMap="note">SELECT n.*,c.title course_title FROM quiz_notes n LEFT JOIN quiz_courses c ON
+        c.id=n.course_id WHERE student_id=#{studentId} ORDER BY updated_at DESC
+    </select>
+    <insert id="insertNote">INSERT INTO quiz_notes(student_id,course_id,body)
+        VALUES(#{studentId},#{input.courseId},#{input.body})
+    </insert>
+    <update id="updateNote">UPDATE quiz_notes SET
+        course_id=#{input.courseId},body=#{input.body},updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND
+        student_id=#{studentId}
+    </update>
+    <delete id="deleteNote">DELETE FROM quiz_notes WHERE id=#{id} AND student_id=#{studentId}</delete>
+</mapper>
+
+

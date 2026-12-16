@@ -1,0 +1,4 @@
+C:\wrk\grafana\grafana-v11.4.0\public\img\icons\marker
+
+
+https://www.svgrepo.com/svg/276552/flour

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Erreur 500</title>
+  <link rel="stylesheet" href="/dist/css/adminlte.min.css">
+  <link rel="stylesheet" href="/plugins/fontawesome-free/css/all.min.css">
+  <style>
+    :root { color-scheme: light; }
+    body { min-height:100vh; margin:0; display:grid; place-items:center; padding:24px; background:#f3f5f9; color:#253247; font:15px/1.5 "Source Sans Pro",Arial,sans-serif; }
+    .error-card { width:min(650px,100%); padding:34px; border-radius:14px; background:#fff; box-shadow:0 12px 40px #22304a18; text-align:center; }
+    .error-code { margin:0; color:#c94452; font-size:76px; font-weight:800; line-height:1; }
+    .error-card h1 { margin:15px 0 7px; font-size:24px; }
+    .error-card p { color:#65738a; }
+    .home-link { display:inline-flex; align-items:center; gap:8px; margin-top:8px; padding:10px 15px; color:white; border-radius:8px; background:#5367d8; text-decoration:none; }
+    .error-modal { position:fixed; inset:0; z-index:1000; display:grid; place-items:center; padding:20px; background:#111a2b99; }
+    .error-modal[hidden] { display:none; }
+    .error-dialog { width:min(720px,100%); max-height:min(80vh,720px); overflow:auto; border-radius:13px; background:#fff; box-shadow:0 22px 75px #0004; text-align:left; }
+    .error-dialog-header,.error-dialog-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:15px 20px; border-bottom:1px solid #e8ebf1; }
+    .error-dialog-header h2 { margin:0; font-size:18px; }
+    .error-dialog-body { padding:18px 20px; }
+    .error-dialog-body h3 { margin:0 0 8px; font-size:13px; color:#526078; }
+    .error-symbol { display:grid; place-items:center; width:48px; height:48px; margin:0 auto 14px; border-radius:50%; color:#9b6b12; background:#fff4d6; font-size:21px; }
+    .error-help { margin:0; color:#526078; }
+    .error-reference { margin:16px 0 0; padding:10px 12px; border-radius:8px; color:#526078; background:#f4f6f9; font-size:13px; }
+    .modal-close { border:0; padding:6px 10px; color:#56647a; border-radius:6px; background:#eef1f6; cursor:pointer; }
+    .error-dialog-footer { justify-content:flex-end; border-top:1px solid #e8ebf1; border-bottom:0; }
+    @media (max-width:520px) { .error-card { padding:24px 18px; }.error-code { font-size:60px; } }
+  </style>
+</head>
+<body>
+  <main class="error-card">
+    <p class="error-code">500</p>
+    <div class="error-symbol"><i class="fas fa-exclamation" aria-hidden="true"></i></div>
+    <h1>Le service est momentanément indisponible</h1>
+    <p>Une erreur interne empêche le traitement de votre demande.</p>
+    <a class="home-link" href="/home"><i class="fas fa-home" aria-hidden="true"></i> Retour à l’accueil</a>
+  </main>
+
+  <div class="error-modal" id="exceptionModal" role="dialog" aria-modal="true" aria-labelledby="exceptionModalTitle">
+    <section class="error-dialog">
+      <header class="error-dialog-header">
+        <h2 id="exceptionModalTitle"><i class="fas fa-info-circle" style="color:#b7811c" aria-hidden="true"></i> Information sur le service</h2>
+        <button class="modal-close" type="button" data-close-modal aria-label="Fermer">×</button>
+      </header>
+      <div class="error-dialog-body">
+        <p class="error-help">Votre demande n’a pas pu être traitée pour le moment. Veuillez réessayer dans quelques instants.</p>
+        <p class="error-reference">Code d’information : <strong>500</strong>. Si le problème persiste, contactez votre administrateur.</p>
+      </div>
+      <footer class="error-dialog-footer"><button class="modal-close" type="button" data-close-modal>Fermer</button></footer>
+    </section>
+  </div>
+  <script>
+    (function () {
+      var modal = document.getElementById('exceptionModal');
+      document.querySelectorAll('[data-close-modal]').forEach(function (button) {
+        button.addEventListener('click', function () { modal.hidden = true; });
+      });
+      document.addEventListener('keydown', function (event) { if (event.key === 'Escape') modal.hidden = true; });
+    })();
+  </script>
+</body>
+</html>
