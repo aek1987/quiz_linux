@@ -1,4 +1,12 @@
-
+CREATE TABLE IF NOT EXISTS quiz_labs (
+                                         id INTEGER PRIMARY KEY AUTOINCREMENT,
+                                         course_id INTEGER NOT NULL REFERENCES quiz_courses(id) ON DELETE CASCADE,
+                                         lab_no INTEGER NOT NULL CHECK (lab_no >= 1),
+                                         title TEXT NOT NULL,
+                                         activated INTEGER NOT NULL DEFAULT 0 CHECK (activated IN (0, 1)),
+                                         created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                                         UNIQUE(course_id, lab_no)
+                                     );
 -- Uniformiser toutes les questions au niveau INTERMEDIATE.
 UPDATE quiz_questions
 SET difficulty = 'INTERMEDIATE'
@@ -8,19 +16,8 @@ WHERE difficulty <> 'INTERMEDIATE';
 update quiz_labs set title = replace(title , 'Lab', 'Quiz de jour');
 update quiz_labs set title = replace(title , 'Quiz de jour', 'Module');
 
-select l.id,c.title, l.title from quiz_labs l join quiz_courses c on l.course_id = c.id
-         where l.title like 'Module%';
-
-
-select * from quiz_labs;
-delete from quiz_labs where id not in (select lab_id from quiz_question_labs);
-select * from quiz_question_labs;
-
 update quiz_courses set title = replace(title, 'Lab' , 'Chapiter');
 
-select * from quiz_questions_difficulty_bkp;
-
-select * from quiz_questions where course_id = 1;
 
 UPDATE quiz_questions AS q
 SET difficulty = k.difficulty
@@ -110,12 +107,3 @@ WHERE id = 23 AND course_id = 6;
 
 UPDATE quiz_labs SET title = 'Module 4: Backup, Recovery and System Maintenance'
 WHERE id = 24 AND course_id = 6;
-
-SELECT
-    l.id,
-    l.course_id,
-    c.title AS course_title,
-    l.title AS module_title
-FROM quiz_labs l
-         JOIN quiz_courses c ON c.id = l.course_id
-ORDER BY l.course_id, l.id;

@@ -1,6 +1,7 @@
 package dz.quiz.quiz;
 
 import dz.quiz.quiz.QuizModels.*;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -143,8 +144,9 @@ public class QuizController {
 
     @DeleteMapping("/questions/{id}")
     @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ADMIN')")
-    public void deleteQuestion(@PathVariable long id) {
+    public ResponseEntity<Void> deleteQuestion(@PathVariable long id) {
         service.deleteQuestion(id);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/me")
@@ -299,9 +301,12 @@ public class QuizController {
     }
 
     @DeleteMapping("/notes/{id}")
-    public void deleteNote(Authentication auth, @PathVariable long id) {
+    public ResponseEntity<Void> deleteNote(Authentication auth, @PathVariable long id) {
         service.deleteNote(profile(auth).id(), id);
+        return ResponseEntity.noContent().build();
+
     }
+
 }
 
 
