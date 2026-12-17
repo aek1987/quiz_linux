@@ -35,6 +35,7 @@ public class QuizService {
     }
 
     public List<PartProgress> partProgress(long courseId, String level, long studentId) {
+
         return mapper.partProgress(courseId, level, studentId);
     }
 
@@ -152,6 +153,8 @@ public class QuizService {
 
     public void deleteQuestion(long id) {
         mapper.deleteQuestion(id);
+        mapper.deleteAnswers(id);
+
     }
 
     public void saveProfile(long id, StudentInput input) {

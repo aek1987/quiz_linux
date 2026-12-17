@@ -72,16 +72,20 @@
         <result property="body" column="body"/>
         <result property="updatedAt" column="updated_at"/>
     </resultMap>
-    <select id="courses" resultMap="course">SELECT c.*,(SELECT COUNT(*) FROM quiz_questions q WHERE q.course_id=c.id)
-        question_count,(SELECT COUNT(*) FROM quiz_attempts a WHERE a.course_id=c.id) attempt_count FROM quiz_courses c <if
-                test="!admin">WHERE published=1
-        </if> ORDER BY CASE substr(c.title,1,6)
+    <select id="courses" resultMap="course">
+        SELECT c.*,(SELECT COUNT(*) FROM quiz_questions q WHERE q.course_id=c.id)
+        question_count,(SELECT COUNT(*) FROM quiz_attempts a WHERE a.course_id=c.id) attempt_count FROM quiz_courses c
+        <if test="!admin">WHERE published=1
+        </if>
+        ORDER BY CASE substr(c.title,1,6)
         WHEN 'Day 1:' THEN 0 WHEN 'Day 2:' THEN 1 WHEN 'Day 3:' THEN 2
         WHEN 'Day 4:' THEN 3 WHEN 'Day 5:' THEN 4 ELSE 5 END, c.updated_at DESC
     </select>
-    <select id="course" resultMap="course">SELECT *,0 question_count,0 attempt_count FROM quiz_courses WHERE id=#{id}
+    <select id="course" resultMap="course">
+        SELECT *,0 question_count,0 attempt_count FROM quiz_courses WHERE id=#{id}
     </select>
-    <insert id="insertCourse">INSERT INTO quiz_courses(title,description,category,published)
+    <insert id="insertCourse">
+        INSERT INTO quiz_courses(title,description,category,published)
         VALUES(#{title},#{description},#{category},#{published})
     </insert>
     <select id="lastCourseId" resultType="long">SELECT last_insert_rowid()</select>
@@ -132,14 +136,17 @@
     <select id="partProgress" resultMap="partProgress">
         SELECT l.lab_no,l.title,l.activated,COUNT(q.id) AS total,
         COALESCE(SUM(CASE WHEN EXISTS (
-            SELECT 1 FROM quiz_results r JOIN quiz_attempts a ON a.id=r.attempt_id
-            WHERE r.question_id=q.id AND r.correct=1 AND a.student_id=#{studentId}
+        SELECT 1 FROM quiz_results r JOIN quiz_attempts a ON a.id=r.attempt_id
+        WHERE r.question_id=q.id AND r.correct=1 AND a.student_id=#{studentId}
         ) THEN 1 ELSE 0 END),0) AS solved
-        FROM quiz_labs l LEFT JOIN quiz_questions q ON q.lab_id=l.id AND q.difficulty=#{difficulty}
+        FROM quiz_labs l LEFT JOIN quiz_questions q ON q.lab_id=l.id
+        <if test="difficulty != null">
+        AND q.difficulty=#{difficulty} </if>
         WHERE l.course_id=#{courseId}
         GROUP BY l.id ORDER BY l.lab_no
     </select>
-    <select id="answers" resultMap="answer">SELECT id,answer_text,is_correct FROM quiz_answers WHERE question_id=#{questionId}
+    <select id="answers" resultMap="answer">SELECT id,answer_text,is_correct FROM quiz_answers WHERE
+        question_id=#{questionId}
         ORDER BY position,id
     </select>
     <insert id="insertQuestion">INSERT INTO quiz_questions(course_id,difficulty,prompt,explanation,lab_id)
@@ -158,16 +165,28 @@
     <insert id="insertStudent">INSERT INTO quiz_students(login,display_name,email) VALUES(#{login},#{name},#{email}) ON
         CONFLICT(login) DO NOTHING
     </insert>
-    <insert id="insertStudentAccount">INSERT INTO quiz_students(login,display_name,email,level) VALUES(#{login},#{name},#{email},#{level})</insert>
-    <insert id="saveStudentPassword">INSERT INTO quiz_account_credentials(student_id,password_hash) VALUES(#{studentId},#{passwordHash})</insert>
-    <insert id="updateStudentPassword">INSERT INTO quiz_account_credentials(student_id,password_hash) VALUES(#{studentId},#{passwordHash}) ON CONFLICT(student_id) DO UPDATE SET password_hash=excluded.password_hash</insert>
-    <select id="studentPasswordHash" resultType="string">SELECT c.password_hash FROM quiz_account_credentials c JOIN quiz_students s ON s.id=c.student_id WHERE s.login=#{login}</select>
+    <insert id="insertStudentAccount">INSERT INTO quiz_students(login,display_name,email,level)
+        VALUES(#{login},#{name},#{email},#{level})
+    </insert>
+    <insert id="saveStudentPassword">INSERT INTO quiz_account_credentials(student_id,password_hash)
+        VALUES(#{studentId},#{passwordHash})
+    </insert>
+    <insert id="updateStudentPassword">INSERT INTO quiz_account_credentials(student_id,password_hash)
+        VALUES(#{studentId},#{passwordHash}) ON CONFLICT(student_id) DO UPDATE SET password_hash=excluded.password_hash
+    </insert>
+    <select id="studentPasswordHash" resultType="string">SELECT c.password_hash FROM quiz_account_credentials c JOIN
+        quiz_students s ON s.id=c.student_id WHERE s.login=#{login}
+    </select>
     <select id="studentByLogin" resultMap="student">SELECT s.*,(SELECT COUNT(*) FROM quiz_attempts a WHERE
         a.student_id=s.id AND a.completed_at IS NOT NULL) attempt_count,COALESCE((SELECT
         ROUND(AVG(100.0*a.score/NULLIF(a.total,0))) FROM quiz_attempts a WHERE a.student_id=s.id AND a.completed_at IS
         NOT NULL),0) average_score FROM quiz_students s WHERE login=#{login}
     </select>
-    <select id="findStudentByLogin" resultMap="student">SELECT s.*,(SELECT COUNT(*) FROM quiz_attempts a WHERE s.id=a.student_id AND a.completed_at IS NOT NULL) attempt_count,COALESCE((SELECT ROUND(AVG(100.0*a.score/NULLIF(a.total,0))) FROM quiz_attempts a WHERE s.id=a.student_id AND a.completed_at IS NOT NULL),0) average_score FROM quiz_students s WHERE s.login=#{login}</select>
+    <select id="findStudentByLogin" resultMap="student">SELECT s.*,(SELECT COUNT(*) FROM quiz_attempts a WHERE
+        s.id=a.student_id AND a.completed_at IS NOT NULL) attempt_count,COALESCE((SELECT
+        ROUND(AVG(100.0*a.score/NULLIF(a.total,0))) FROM quiz_attempts a WHERE s.id=a.student_id AND a.completed_at IS
+        NOT NULL),0) average_score FROM quiz_students s WHERE s.login=#{login}
+    </select>
     <select id="studentById" resultMap="student">SELECT s.*,(SELECT COUNT(*) FROM quiz_attempts a WHERE
         a.student_id=s.id AND a.completed_at IS NOT NULL) attempt_count,COALESCE((SELECT
         ROUND(AVG(100.0*a.score/NULLIF(a.total,0))) FROM quiz_attempts a WHERE a.student_id=s.id AND a.completed_at IS
@@ -201,7 +220,9 @@
     <select id="correctAnswer" resultType="int">SELECT COUNT(*) FROM quiz_answers WHERE id=#{answerId} AND
         question_id=#{questionId} AND is_correct=1
     </select>
-    <select id="answerBelongsToQuestion" resultType="int">SELECT COUNT(*) FROM quiz_answers WHERE id=#{answerId} AND question_id=#{questionId}</select>
+    <select id="answerBelongsToQuestion" resultType="int">SELECT COUNT(*) FROM quiz_answers WHERE id=#{answerId} AND
+        question_id=#{questionId}
+    </select>
     <insert id="insertResult">INSERT INTO quiz_results(attempt_id,question_id,answer_id,correct)
         VALUES(#{attemptId},#{questionId},#{answerId},#{correct})
     </insert>
