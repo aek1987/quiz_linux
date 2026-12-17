@@ -9,10 +9,10 @@ let simulationResult = null;
 let loadingSimulationRun = false;
 
 Object.assign(translations, {
-  'Manage labs': {fr: 'Gérer les labs', ar: 'إدارة المختبرات'},
-  'Lab': {fr: 'Lab', ar: 'المخبر'},
-  'Labs': {fr: 'Labs', ar: 'المخابر'},
-  'Add lab': {fr: 'Ajouter un lab', ar: 'إضافة مخبر'},
+  'Manage modules': {fr: 'Gérer les modules', ar: 'إدارة المختبرات'},
+  'Lab': {fr: 'Lab', ar: 'القسم'},
+  'Labs': {fr: 'Labs', ar: 'الأقسام'},
+  'Add lab': {fr: 'Ajouter un module', ar: 'إضافة قسم'},
   'Activate': {fr: 'Activer', ar: 'تفعيل'},
   'Deactivate': {fr: 'Désactiver', ar: 'إلغاء التفعيل'},
   'Active': {fr: 'Actif', ar: 'نشط'},
@@ -261,7 +261,7 @@ window.courseCard = function (course) {
     '<div><h3>' + esc(course.title) + '</h3><p>' + esc(course.description) + '</p><div style="margin-top:7px">' +
     '<span class="tag">' + esc(course.category) + '</span> <span class="tag">' + count + ' questions · ' + label(user.level) + '</span></div></div>' +
     '<div class="table-actions"><button class="btn" data-action="edit-course" data-id="' + course.id + '">Edit</button>' +
-    '<button class="btn primary" data-action="manage-labs" data-id="' + course.id + '">Manage labs</button></div></div>';
+    '<button class="btn primary" data-action="manage-labs" data-id="' + course.id + '">Manage modules</button></div></div>';
 };
 
 window.action = async function (actionName, id) {
