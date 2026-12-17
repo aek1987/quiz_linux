@@ -51,8 +51,9 @@ public class QuizController {
     @GetMapping("/courses/{courseId}/parts")
     public List<PartProgress> courseParts(@PathVariable long courseId, @RequestParam String difficulty, Authentication auth) {
         Student s = profile(auth);
-        difficulty = QuizService.normalizeDifficulty(difficulty);
-        if (admin(auth) || !s.level().equals(difficulty))
+//        difficulty = QuizService.normalizeDifficulty(difficulty);
+        difficulty = null;
+        if (admin(auth))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Student level mismatch.");
         Course course = service.course(courseId);
         if (course == null || course.published() != 1)

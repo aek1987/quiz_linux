@@ -9,9 +9,9 @@ CREATE TABLE IF NOT EXISTS quiz_labs (
                                          UNIQUE(course_id, lab_no)
                                      );
 -- Uniformiser toutes les questions au niveau INTERMEDIATE.
--- UPDATE quiz_questions
--- SET difficulty = 'INTERMEDIATE'
--- WHERE difficulty <> 'INTERMEDIATE' and course_id <>1;
+UPDATE quiz_questions
+SET difficulty = 'INTERMEDIATE'
+WHERE difficulty <> 'INTERMEDIATE' and course_id <>1;
 
 
 update quiz_labs set title = replace(title , 'Lab', 'Quiz de jour');

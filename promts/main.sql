@@ -61,3 +61,24 @@ where id between 111 and 120;
 select *
 from quiz_labs
 
+
+SELECT
+    l.id,
+    l.course_id,
+    c.title AS course_title,
+    l.title AS module_title
+FROM quiz_labs l
+         JOIN quiz_courses c ON c.id = l.course_id
+ORDER BY l.course_id, l.id;
+
+
+select l.id,c.title, l.title from quiz_labs l join quiz_courses c on l.course_id = c.id
+where l.title like 'Module%';
+
+
+select * from quiz_labs;
+delete from quiz_labs where id not in (select lab_id from quiz_question_labs);
+select * from quiz_question_labs;
+
+
+SELECT *,0 question_count,0 attempt_count FROM quiz_courses
