@@ -62,10 +62,9 @@ public class QuizController {
     }
 
     @GetMapping("/courses/{courseId}/questions")
-    public List<Question> courseQuestions(@PathVariable long courseId, @RequestParam String difficulty, @RequestParam int part, Authentication auth) {
+    public List<Question> courseQuestions(@PathVariable long courseId, @RequestParam(required = false) String difficulty, @RequestParam int part, Authentication auth) {
         Student s = profile(auth);
-        difficulty = QuizService.normalizeDifficulty(difficulty);
-        if (admin(auth) || !s.level().equals(difficulty) || part < 1)
+        if (admin(auth) || part < 1)
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Invalid quiz part or student level.");
         Course course = service.course(courseId);
         if (course == null || (course.published() != 1))
@@ -73,7 +72,7 @@ public class QuizController {
         CourseLab lab = service.lab(courseId, part);
         if (lab == null || lab.activated() != 1)
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "This lab is not available.");
-        List<Question> questions = service.studentQuestions(courseId, difficulty, part, s.id());
+        List<Question> questions = service.studentQuestions(courseId, null, part, s.id());
         for (Question q : questions) {
             java.util.Collections.shuffle(q.answers());
             q.answers().replaceAll(a -> new Answer(a.id(), a.text(), null));
@@ -202,8 +201,8 @@ public class QuizController {
     public Map<String, Object> start(@PathVariable long courseId, @RequestBody StartAttempt request, Authentication auth) {
         Student s = profile(auth);
         int labNo = request == null || request.partNo() == null ? 0 : request.partNo();
-        String level = request == null || request.level() == null ? s.level() : QuizService.normalizeDifficulty(request.level());
-        if (admin(auth) || !"ACTIVE".equals(s.status()) || !s.level().equals(level) || labNo < 1)
+        String level = s.level();
+        if (admin(auth) || !"ACTIVE".equals(s.status()) || labNo < 1)
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Invalid lab or student level.");
         Course course = service.course(courseId);
         if (course == null || course.published() != 1)
@@ -211,7 +210,7 @@ public class QuizController {
         CourseLab lab = service.lab(courseId, labNo);
         if (lab == null || lab.activated() != 1)
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "This lab is not available.");
-        List<Question> questions = service.studentQuestions(courseId, level, labNo, s.id());
+        List<Question> questions = service.studentQuestions(courseId, null, labNo, s.id());
         if (questions.isEmpty())
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This lab has no questions at your level yet.");
         long attemptId = service.startAttempt(s.id(), courseId, level, labNo, lab.id(), questions.size());
@@ -221,14 +220,13 @@ public class QuizController {
     @GetMapping("/courses/{courseId}/labs/{labNo}/leaderboard")
     public List<LeaderboardEntry> leaderboard(@PathVariable long courseId, @PathVariable int labNo, @RequestParam String difficulty, Authentication auth) {
         Student s = profile(auth);
-        String level = QuizService.normalizeDifficulty(difficulty);
-        if (admin(auth) || !s.level().equals(level))
+        if (admin(auth))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Student level mismatch.");
         Course course = service.course(courseId);
         CourseLab lab = service.lab(courseId, labNo);
         if (course == null || course.published() != 1 || lab == null || lab.activated() != 1)
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Lab not found.");
-        return service.leaderboard(courseId, lab.id(), level);
+        return service.leaderboard(courseId, lab.id(), null);
     }
 
     @PostMapping("/courses/{courseId}/attempts")
@@ -237,36 +235,40 @@ public class QuizController {
         Student s = profile(auth);
         if (admin(auth) || !"ACTIVE".equals(s.status()) || request == null || request.answers() == null)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid quiz submission.");
-        String level = request.level() == null ? s.level() : QuizService.normalizeDifficulty(request.level());
+        String level = s.level();
         int labNo = request.partNo() == null ? 0 : request.partNo();
         Course course = service.course(courseId);
         if (course == null || course.published() != 1)
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Course not found.");
-        if (!s.level().equals(level))
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose questions for your selected level.");
         if (labNo < 1)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose a valid lab.");
         CourseLab lab = service.lab(courseId, labNo);
         if (lab == null || lab.activated() != 1)
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "This lab is not available.");
-        List<Question> qs = service.studentQuestions(courseId, level, labNo, s.id());
-        if (qs.isEmpty() || request.answers().size() != qs.size())
+        List<Question> qs = service.studentQuestions(courseId, null, labNo, s.id());
+        if (qs.isEmpty())
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Answer every question in this lab.");
         if (request.attemptId() == null)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Start the lab before submitting answers.");
         Attempt attempt = service.pendingAttempt(request.attemptId(), s.id(), courseId);
-        if (attempt == null || attempt.partNo() != labNo || !level.equals(attempt.difficulty()) || attempt.total() != qs.size())
+        if (attempt == null || attempt.partNo() != labNo  || attempt.total() != qs.size())
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This lab attempt is no longer valid.");
         Set<Long> questionIds = new HashSet<>();
         qs.forEach(q -> questionIds.add(q.id()));
-        Set<Long> submitted = new HashSet<>();
+        Map<Long, AnswerInput> answersByQuestion = new java.util.LinkedHashMap<>();
         for (AnswerInput answer : request.answers()) {
-            if (answer == null || answer.answerId() == null || !questionIds.contains(answer.questionId()) || !submitted.add(answer.questionId()) || !service.answerBelongsToQuestion(answer.questionId(), answer.answerId()))
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid or duplicate answer.");
+            if (answer == null || answer.questionId() == null || answer.answerId() == null
+                    || !questionIds.contains(answer.questionId())
+                    || !service.answerBelongsToQuestion(answer.questionId(), answer.answerId()))
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Select a valid answer for each question.");
+            // A repeated question uses the last supplied answer.
+            answersByQuestion.put(answer.questionId(), answer);
         }
+        if (answersByQuestion.size() != questionIds.size())
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Answer every question in this lab.");
         int score = 0;
         List<QuestionFeedback> details = new java.util.ArrayList<>();
-        for (AnswerInput answer : request.answers()) {
+        for (AnswerInput answer : answersByQuestion.values()) {
             boolean correct = service.correct(answer.questionId(), answer.answerId());
             if (correct) score++;
             service.saveResult(attempt.id(), answer.questionId(), answer.answerId(), correct);

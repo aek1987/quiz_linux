@@ -8,7 +8,17 @@ const simulationRunKey = 'learnspace-simulation-run-id';
 let simulationResult = null;
 let loadingSimulationRun = false;
 
+function questionPrompt(question) {
+  try {
+    const values = JSON.parse(question?.promptTranslations || '{}');
+    return values[language] || question?.prompt || '';
+  } catch { return question?.prompt || ''; }
+}
+
 Object.assign(translations, {
+  'Answer all questions before submitting the quiz.': {fr: 'Répondez à toutes les questions avant d’envoyer le quiz.', ar: 'أجب عن جميع الأسئلة قبل إرسال الاختبار.'},
+  'Go to unanswered question': {fr: 'Aller à la question sans réponse', ar: 'انتقل إلى السؤال بلا إجابة'},
+  'Select a valid answer for each question.': {fr: 'Choisissez une réponse valide pour chaque question.', ar: 'اختر إجابة صالحة لكل سؤال.'},
   'Manage modules': {fr: 'Gérer les modules', ar: 'إدارة المختبرات'},
   'Lab': {fr: 'Lab', ar: 'القسم'},
   'Labs': {fr: 'Labs', ar: 'الأقسام'},
@@ -256,10 +266,10 @@ window.refreshData = async function () {
 
 window.courseCard = function (course) {
   if (user.role !== 'ADMIN') return baseCourseCard(course);
-  const count = db.questions.filter(q => q.courseId === course.id && q.difficulty === user.level).length;
+  const count = db.questions.filter(q => q.courseId === course.id && true).length;
   return '<div class="course-card"><div class="course-icon">' + esc((course.category || 'C')[0]) + '</div>' +
     '<div><h3>' + esc(course.title) + '</h3><p>' + esc(course.description) + '</p><div style="margin-top:7px">' +
-    '<span class="tag">' + esc(course.category) + '</span> <span class="tag">' + count + ' questions · ' + label(user.level) + '</span></div></div>' +
+    '<span class="tag">' + esc(course.category) + '</span> <span class="tag">' + count + ' questions' + '</span></div></div>' +
     '<div class="table-actions"><button class="btn" data-action="edit-course" data-id="' + course.id + '">Edit</button>' +
     '<button class="btn primary" data-action="manage-labs" data-id="' + course.id + '">Manage modules</button></div></div>';
 };
@@ -519,9 +529,31 @@ window.runQuiz = async function (courseId, labNo) {
   Object.keys(stored).forEach(key => {
     if (!validIds.has(Number(key))) delete stored[key];
   });
-  const selected = new Map(Object.entries(stored).map(([key, value]) => [Number(key), Number(value)]));
+  const selected = new Map();
+  questions.forEach(question => {
+    const answerId = Number(stored[question.id]);
+    if (question.answers.some(answer => Number(answer.id) === answerId)) {
+      selected.set(question.id, answerId);
+    } else {
+      delete stored[question.id];
+    }
+  });
   const secondsLeft = questions.map(() => 30);
   let current = 0;
+  let submitting = false;
+
+  const unansweredIndex = () => questions.findIndex(question => !selected.has(question.id));
+  const goToUnanswered = () => {
+    const index = unansweredIndex();
+    if (index < 0) return false;
+    current = index;
+    showQuestion();
+    const feedback = document.querySelector('#quizFeedback');
+    feedback.setAttribute('role', 'alert');
+    feedback.textContent = tr('Answer all questions before submitting the quiz.');
+    document.querySelector('#quizForm input[name="answer"]')?.focus();
+    return true;
+  };
 
   const showQuestion = () => {
     clearInterval(window.quizTimer);
@@ -531,16 +563,23 @@ window.runQuiz = async function (courseId, labNo) {
     const options = question.answers.map(answer => '<label class="quiz-choice ' + (saved === answer.id ? 'selected' : '') + '"><input type="radio" name="answer" value="' + answer.id + '" ' +
       (saved === answer.id ? 'checked' : '') + '><span class="choice-mark"></span><span>' + esc(answer.text) + '</span></label>').join('');
     const feedback = saved ? 'Answer selected. Continue when you are ready.' : secondsLeft[current] === 0 ? 'Time is up. Select an answer to continue.' : 'Choose an answer to continue.';
-    const nextButton = last ? '<button type="submit" class="btn primary" id="submitQuiz" ' + (selected.size !== questions.length ? 'disabled' : '') + '>Submit quiz</button>' :
+    const nextButton = last ? '<button type="submit" class="btn primary" id="submitQuiz" ' + '' + '>Submit quiz</button>' :
       '<button type="button" class="btn primary" id="nextQuestion" ' + (!saved ? 'disabled' : '') + '>Next question</button>';
     const html = '<form id="quizForm" class="quiz-run"><div class="quiz-run-head"><div><span class="eyebrow">Question ' + (current + 1) + ' of ' + questions.length + '</span><h3>' +
-      esc(question.prompt) + '</h3></div><div class="question-clock" aria-live="polite"><span>Time left</span><strong id="clockValue">' + secondsLeft[current] +
+      esc(questionPrompt(question)) + '</h3></div><div class="question-clock" aria-live="polite"><span>Time left</span><strong id="clockValue">' + secondsLeft[current] +
       '</strong><small>seconds</small></div></div><div class="quiz-progress" role="progressbar" aria-valuenow="' + progress + '" aria-valuemin="0" aria-valuemax="100"><i style="width:' + progress +
       '%"></i></div><div class="quiz-options">' + options + '</div><p class="quiz-feedback" id="quizFeedback" aria-live="polite">' + tr(feedback) +
       '</p><div class="modal-actions quiz-controls"><button type="button" class="btn" id="leaveQuiz">Leave quiz</button><button type="button" class="btn" id="previousQuestion" ' +
       (current === 0 ? 'disabled' : '') + '>Previous</button><span class="hint">' + selected.size + '/' + questions.length + ' answered</span>' + nextButton + '</div></form>';
     modal(tr('Quick check') + ' · ' + esc(course.title) + ' · Lab ' + labNo, html);
     const form = document.querySelector('#quizForm');
+    if (last && unansweredIndex() >= 0) {
+      const feedback = document.querySelector('#quizFeedback');
+      feedback.setAttribute('role', 'alert');
+      feedback.textContent = tr('Answer all questions before submitting the quiz.');
+      feedback.insertAdjacentHTML('afterend', '<button type="button" class="btn" id="goToUnanswered">' + tr('Go to unanswered question') + '</button>');
+      document.querySelector('#goToUnanswered').onclick = goToUnanswered;
+    }
     document.querySelector('#leaveQuiz').onclick = () => {
       if (confirm(tr('Leave this quiz? Your progress in this part will be saved.'))) closeModal();
     };
@@ -552,7 +591,12 @@ window.runQuiz = async function (courseId, labNo) {
       document.querySelector('#quizFeedback').textContent = tr('Answer selected. Continue when you are ready.');
       const next = document.querySelector('#nextQuestion'), submit = document.querySelector('#submitQuiz');
       if (next) next.disabled = false;
-      if (submit) submit.disabled = selected.size !== questions.length;
+      if (submit && unansweredIndex() < 0) {
+        document.querySelector('#goToUnanswered')?.remove();
+        document.querySelector('#quizFeedback').removeAttribute('role');
+      }
+      const count = form.querySelector('.quiz-controls .hint');
+      if (count) count.textContent = selected.size + '/' + questions.length + ' ' + tr('answered');
     });
     document.querySelector('#previousQuestion').onclick = () => {
       if (current > 0) {
@@ -578,10 +622,10 @@ window.runQuiz = async function (courseId, labNo) {
     }, 1000);
     form.onsubmit = async event => {
       event.preventDefault();
-      if (selected.size !== questions.length) return;
-      clearInterval(window.quizTimer);
-      window.quizTimer = null;
-      window.quizLanguageChange = null;
+      if (submitting || goToUnanswered()) return;
+      submitting = true;
+      const submit = document.querySelector('#submitQuiz');
+      if (submit) submit.disabled = true;
       let result, board = [];
       try {
         result = await api('/courses/' + courseId + '/attempts', {
@@ -590,16 +634,26 @@ window.runQuiz = async function (courseId, labNo) {
             answers: questions.map(item => ({questionId: item.id, answerId: selected.get(item.id)}))
           })
         });
-        localStorage.removeItem(storageKey);
-        await refreshData();
-        board = await api('/courses/' + courseId + '/labs/' + labNo + '/leaderboard?difficulty=' + encodeURIComponent(user.level));
       } catch (error) {
-        notify(error.message);
+        submitting = false;
+        showQuestion();
+        const feedback = document.querySelector('#quizFeedback');
+        feedback.setAttribute('role', 'alert');
+        feedback.textContent = tr(error.message);
         return;
       }
+      clearInterval(window.quizTimer);
+      window.quizTimer = null;
+      window.quizLanguageChange = null;
+      localStorage.removeItem(storageKey);
+      // A failed refresh must not hide a successfully submitted result.
+      try { await refreshData(); } catch (error) { notify(error.message); }
+      try {
+        board = await api('/courses/' + courseId + '/labs/' + labNo + '/leaderboard?difficulty=' + encodeURIComponent(user.level));
+      } catch (error) { notify(error.message); }
       const own = board.find(entry => Number(entry.studentId) === Number(user.id));
       const score = result.score, details = result.details || [];
-      const feedbackHtml = details.map((detail, index) => '<article class="answer-review-item ' + (detail.correct ? 'answer-correct' : 'answer-incorrect') + '" style="--delay:' + (index * 70) + 'ms"><div class="answer-review-head"><span class="answer-review-icon">' + (detail.correct ? '✓' : '!') + '</span><span class="answer-review-prompt">' + esc(detail.prompt) + '</span><span class="answer-review-status">' + tr(detail.correct ? 'Correct' : 'Review needed') + '</span></div>' +
+      const feedbackHtml = details.map((detail, index) => '<article class="answer-review-item ' + (detail.correct ? 'answer-correct' : 'answer-incorrect') + '" style="--delay:' + (index * 70) + 'ms"><div class="answer-review-head"><span class="answer-review-icon">' + (detail.correct ? '✓' : '!') + '</span><span class="answer-review-prompt">' + esc(questionPrompt(questions.find(q => q.id === detail.questionId)) || detail.prompt) + '</span><span class="answer-review-status">' + tr(detail.correct ? 'Correct' : 'Review needed') + '</span></div>' +
         (detail.explanation ? '<p class="answer-review-explanation">' + esc(detail.explanation) + '</p>' : '') + '<div class="answer-review-correct-answer"><small>' + tr('Correct answer:') + '</small><strong>' + esc(detail.correctAnswer || '') + '</strong></div></article>').join('');
       modal(tr('Your result'), quizResultHtml(course.title, labNo, score, questions.length, own, board, feedbackHtml, details.length, courseId));
       document.querySelector('#back .modal')?.classList.add('quiz-results-modal');

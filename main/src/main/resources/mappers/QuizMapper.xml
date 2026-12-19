@@ -21,6 +21,7 @@
         <result property="courseTitle" column="course_title"/>
         <result property="difficulty" column="difficulty"/>
         <result property="prompt" column="prompt"/>
+        <result property="promptTranslations" column="prompt_translations"/>
         <result property="explanation" column="explanation"/>
         <result property="partNo" column="part_no"/>
         <collection property="answers" ofType="dz.quiz.quiz.QuizModels$Answer" select="answers" column="id"/>
@@ -114,15 +115,16 @@
         UPDATE quiz_labs SET activated=#{activated} WHERE course_id=#{courseId} AND lab_no=#{labNo} AND lab_no &gt; 1
     </update>
     <select id="questions" resultMap="question">
-        SELECT q.id,q.course_id,l.lab_no AS part_no,c.title AS course_title,q.difficulty,q.prompt,q.explanation
+        SELECT q.id,q.course_id,l.lab_no AS part_no,c.title AS course_title,q.difficulty,q.prompt,q.prompt_translations,q.explanation
         FROM quiz_questions q JOIN quiz_courses c ON c.id=q.course_id JOIN quiz_labs l ON l.id=q.lab_id
         WHERE (#{courseId} IS NULL OR q.course_id=#{courseId}) AND (#{difficulty} IS NULL OR
         q.difficulty=#{difficulty}) ORDER BY q.id
     </select>
     <select id="studentQuestions" resultMap="question">
-        SELECT q.id,q.course_id,l.lab_no AS part_no,c.title AS course_title,q.difficulty,q.prompt,q.explanation
+        SELECT q.id,q.course_id,l.lab_no AS part_no,c.title AS course_title,q.difficulty,q.prompt,q.prompt_translations,q.explanation
         FROM quiz_questions q JOIN quiz_courses c ON c.id=q.course_id JOIN quiz_labs l ON l.id=q.lab_id
-        WHERE q.course_id=#{courseId} AND q.difficulty=#{difficulty} AND l.lab_no=#{partNo}
+        WHERE q.course_id=#{courseId} AND l.lab_no=#{partNo}
+        <if test="difficulty != null">AND q.difficulty=#{difficulty}</if>
         AND l.activated=1 AND c.published=1
         ORDER BY RANDOM()
     </select>
@@ -225,6 +227,8 @@
     </select>
     <insert id="insertResult">INSERT INTO quiz_results(attempt_id,question_id,answer_id,correct)
         VALUES(#{attemptId},#{questionId},#{answerId},#{correct})
+        ON CONFLICT(attempt_id,question_id) DO UPDATE SET
+        answer_id=excluded.answer_id,correct=excluded.correct
     </insert>
     <update id="finishAttempt">UPDATE quiz_attempts SET score=#{score},
         completed_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),
@@ -244,7 +248,8 @@
         ROW_NUMBER() OVER (PARTITION BY a.student_id ORDER BY 1.0*a.score/a.total DESC,a.duration_ms ASC,a.completed_at
         ASC,a.id ASC) AS personal_rank
         FROM quiz_attempts a JOIN quiz_students s ON s.id=a.student_id
-        WHERE a.course_id=#{courseId} AND a.lab_id=#{labId} AND a.difficulty=#{difficulty}
+        WHERE a.course_id=#{courseId} AND a.lab_id=#{labId}
+        <if test="difficulty != null">AND a.difficulty=#{difficulty}</if>
         AND a.completed_at IS NOT NULL AND a.total &gt; 0 AND a.duration_ms &gt; 0
         )
         SELECT student_id,display_name,score,total,duration_ms FROM ranked_attempts WHERE personal_rank=1
@@ -253,7 +258,8 @@
     <select id="simulationLeaderboard" resultMap="leaderboardEntry">
         SELECT s.id AS student_id,s.login,s.display_name,a.score,a.total,a.duration_ms
         FROM quiz_attempts a JOIN quiz_students s ON s.id=a.student_id
-        WHERE a.course_id=#{courseId} AND a.lab_id=#{labId} AND a.difficulty=#{difficulty}
+        WHERE a.course_id=#{courseId} AND a.lab_id=#{labId}
+        <if test="difficulty != null">AND a.difficulty=#{difficulty}</if>
         AND a.completed_at IS NOT NULL AND a.total &gt; 0 AND a.duration_ms &gt; 0
         AND substr(s.login,1,length(#{loginPrefix}))=#{loginPrefix}
         AND substr(COALESCE(s.email,''),1,length(#{emailPrefix}))=#{emailPrefix}
