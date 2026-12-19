@@ -4,8 +4,8 @@ from flyway_schema_history
 order by version desc;
 
 delete
-from flyway_schema_history
-where version = 106;
+from main.flyway_schema_history
+where version = 111;
 
 select lab_id
 from quiz_questions;

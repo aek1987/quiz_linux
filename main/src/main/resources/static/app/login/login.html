@@ -117,16 +117,16 @@
           <p class="signup-error" id="studentLoginError" role="alert" aria-live="polite"></p>
         </form>
 
-        <button class="student-signup-link" id="openStudentSignup" type="button">Créer un compte étudiant</button>
-        <a class="student-signup-link" href="/admin">Connexion professeur</a>
+        <button class="student-signup-link" id="openStudentSignup" type="button">Créer un compte </button>
+        <a class="student-signup-link" href="/admin"></a>
 
-        <div class="login-footer"><i class="fas fa-shield-alt"></i>Laboratoire Ubuntu isolé</div>
+        <div class="login-footer"><i class="fas fa-shield-alt"></i></div>
       </div>
     </section>
   </main>
 
   <dialog class="signup-dialog" id="studentSignupDialog" aria-labelledby="studentSignupTitle">
-    <h2 id="studentSignupTitle">Créer un compte étudiant</h2>
+    <h2 id="studentSignupTitle">Créer un compte </h2>
     <p>Créez un identifiant et un mot de passe pour protéger vos cours et votre progression.</p>
     <form id="studentSignupForm">
       <div class="form-group">
@@ -180,13 +180,13 @@
         if(data.get('password')!==data.get('confirmPassword'))throw new Error('Les mots de passe ne correspondent pas.');
         const response=await fetch('/api/quiz/session/student/register',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({displayName:String(data.get('displayName')).trim(),email:String(data.get('email')||'').trim(),level:'BEGINNER',password:String(data.get('password'))})});
         const result=await response.json().catch(()=>({}));
-        if(!response.ok||!result.token)throw new Error(result.detail||'Impossible de créer le compte étudiant.');
+        if(!response.ok||!result.token)throw new Error(result.detail||'Impossible de créer le compte .');
         const student={...result.student,role:'STUDENT'};
         localStorage.setItem('learnspace-user-v1',JSON.stringify(student));localStorage.setItem('learnspace-student-token',result.token);
         localStorage.removeItem('jwt');localStorage.removeItem('userInfo');sessionStorage.removeItem('learnspace-admin-token');
         document.cookie='brg-rend-token=; Path=/; Max-Age=0; SameSite=Lax';
         window.location.assign('/home');
-      }catch(failure){error.textContent=failure.message||'Impossible de créer le compte étudiant.';button.disabled=false}
+      }catch(failure){error.textContent=failure.message||'Impossible de créer le compte .';button.disabled=false}
     });
   </script>
 </body>

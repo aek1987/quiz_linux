@@ -33,7 +33,7 @@ Object.assign(translations, {
   'Gold': {fr: 'Or', ar: 'ذهبية'},
   'Silver': {fr: 'Argent', ar: 'فضية'},
   'Bronze': {fr: 'Bronze', ar: 'برونزية'},
-  'Student simulation': {fr: 'Simulation étudiante', ar: 'محاكاة الطلاب'},
+  'Student simulation': {fr: 'Simulation e', ar: 'محاكاة الطلاب'},
   'Generate 10 students': {fr: 'Générer 10 étudiants', ar: 'إنشاء 10 طلاب'},
   'Reset simulated student data': {fr: 'Réinitialiser les données simulées', ar: 'إعادة ضبط بيانات المحاكاة'},
   'Simulation standings': {fr: 'Classement de la simulation', ar: 'ترتيب المحاكاة'},
