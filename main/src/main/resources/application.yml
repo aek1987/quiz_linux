@@ -215,7 +215,6 @@ security:
 spring:
   datasource:
     driverClassName: org.sqlite.JDBC
-    # The startup datasource also reads db-file from ~/.brg-rend/config.json.
     # DB_FILE may override the saved choice for deployments that use environment config.
     jdbcUrl: jdbc:sqlite:${DB_FILE:${user.home}/quiz/db/quiz-1.0.sqlite}
 brg-rend:
