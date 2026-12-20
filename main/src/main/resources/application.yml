@@ -130,6 +130,10 @@ spring:
       thread-name-prefix: afaris-scheduling-
       pool:
         size: 2
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 100MB
   thymeleaf:
     mode: HTML
   output:

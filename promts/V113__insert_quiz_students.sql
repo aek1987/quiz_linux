@@ -1,0 +1,32 @@
+select * from quiz_students where login='charik';--ubuntu26
+select * from quiz_account_credentials where student_id=13;--ubuntu26
+
+update quiz_account_credentials set password_hash= '$2a$10$xPNjU1PTGHsYEEt3hwDRFeNEUqPrtgb7RJ95JbEgApqj0sp5BqugK' where student_id > 5;
+insert into main.quiz_students (id, login, display_name, email, level, status, role, created_at)
+values  (13, 'charik', 'charik', '', 'BEGINNER', 'ACTIVE', 'STUDENT', '2026-12-18 14:25:55');
+
+/*
+insert into main.quiz_students (id, login, display_name, email, level, status, role, created_at)
+values
+        (107, 'zaiter merzoug', 'zaiter merzoug', '', 'INTERMEDIATE', 'ACTIVE', 'STUDENT', '2026-12-20 12:42:41'),
+        (117, 'RAHALI NADJIA', 'RAHALI NADJIA', '', 'INTERMEDIATE', 'ACTIVE', 'STUDENT', '2026-12-20 12:44:04');
+
+
+*/
+INSERT OR IGNORE INTO main.quiz_students
+(id, login, display_name, email, level, status, role, created_at)
+VALUES
+    (118, 'hiba + mohamed', 'hiba + mohamed', '', 'INTERMEDIATE', 'ACTIVE', 'STUDENT', '2026-12-20 12:42:41'),
+    (119, 'Med Belkebir youcef + boualem halim', 'Med Belkebir youcef + boualem halim', '', 'INTERMEDIATE', 'ACTIVE', 'STUDENT', '2026-12-20 12:42:41'),
+    (120, 'kouadri', 'kouadri', '', 'INTERMEDIATE', 'ACTIVE', 'STUDENT', '2026-12-20 12:42:41'),
+    (121, 'youcef', 'youcef', '', 'INTERMEDIATE', 'ACTIVE', 'STUDENT', '2026-12-20 12:42:41'),
+    (122, 'toufik', 'toufik', '', 'INTERMEDIATE', 'ACTIVE', 'STUDENT', '2026-12-20 12:42:41'),
+    (123, 'bakiri.elmokedem', 'bakiri.elmokedem', '', 'INTERMEDIATE', 'ACTIVE', 'STUDENT', '2026-12-20 12:42:41'),
+    (124, 'khaled', 'khaled', '', 'INTERMEDIATE', 'ACTIVE', 'STUDENT', '2026-12-20 12:42:41'),
+    (125, 'sofiane', 'sofiane', '', 'INTERMEDIATE', 'ACTIVE', 'STUDENT', '2026-12-20 12:42:41'),
+    (126, 'c.web', 'c.web', '', 'INTERMEDIATE', 'ACTIVE', 'STUDENT', '2026-12-20 12:42:41'),
+    (127, 'zaiter merzoug', 'zaiter merzoug', '', 'INTERMEDIATE', 'ACTIVE', 'STUDENT', '2026-12-20 12:42:41'),
+    (128, 'farouk', 'farouk', '', 'INTERMEDIATE', 'ACTIVE', 'STUDENT', '2026-12-20 12:42:41'),
+    (129, 'rahim', 'rahim', '', 'INTERMEDIATE', 'ACTIVE', 'STUDENT', '2026-12-20 12:42:41'),
+    (130, 'ali', 'ali', '', 'INTERMEDIATE', 'ACTIVE', 'STUDENT', '2026-12-20 12:42:41');
+

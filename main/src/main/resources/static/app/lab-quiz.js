@@ -7,6 +7,10 @@ const baseRender = window.render;
 const simulationRunKey = 'learnspace-simulation-run-id';
 let simulationResult = null;
 let loadingSimulationRun = false;
+let databaseInfo = null;
+let databaseInfoLoaded = false;
+let loadingDatabaseInfo = false;
+let databaseStatus = null;
 
 function questionPrompt(question) {
   try {
@@ -57,7 +61,61 @@ Object.assign(translations, {
   'Correct': {fr: 'Correcte', ar: 'صحيحة'},
   'Review needed': {fr: 'À revoir', ar: 'تحتاج إلى مراجعة'},
   'Your place': {fr: 'Votre place', ar: 'ترتيبك'},
-  'Podium': {fr: 'Podium', ar: 'منصة التتويج'}
+  'Podium': {fr: 'Podium', ar: 'منصة التتويج'},
+  'Database': {fr: 'Base de données', ar: 'قاعدة البيانات'},
+  'Database management': {fr: 'Gestion de la base de données', ar: 'إدارة قاعدة البيانات'},
+  'Download a consistent SQLite backup or upload a replacement database file.': {
+    fr: 'Téléchargez une sauvegarde SQLite cohérente ou importez un nouveau fichier de base de données.',
+    ar: 'نزّل نسخة احتياطية متماسكة من SQLite أو ارفع ملف قاعدة بيانات بديل.'
+  },
+  'Storage': {fr: 'Stockage', ar: 'التخزين'},
+  'Active database': {fr: 'Base active', ar: 'قاعدة البيانات النشطة'},
+  'File name': {fr: 'Nom du fichier', ar: 'اسم الملف'},
+  'File size': {fr: 'Taille du fichier', ar: 'حجم الملف'},
+  'Last modified': {fr: 'Dernière modification', ar: 'آخر تعديل'},
+  'Refresh info': {fr: 'Actualiser', ar: 'تحديث المعلومات'},
+  'Backup & download': {fr: 'Sauvegarde et téléchargement', ar: 'النسخ الاحتياطي والتنزيل'},
+  'Export a clean snapshot of the active SQLite database directly to your browser.': {
+    fr: 'Exportez une copie propre de la base SQLite active directement dans votre navigateur.',
+    ar: 'صدّر نسخة نظيفة من قاعدة بيانات SQLite النشطة مباشرة عبر المتصفح.'
+  },
+  'Download SQLite file': {fr: 'Télécharger le fichier SQLite', ar: 'تنزيل ملف SQLite'},
+  'Preparing download…': {fr: 'Préparation du téléchargement…', ar: 'جارٍ تجهيز التنزيل…'},
+  'Database downloaded.': {fr: 'Base de données téléchargée.', ar: 'تم تنزيل قاعدة البيانات.'},
+  'Upload & replace': {fr: 'Importer et remplacer', ar: 'رفع واستبدال'},
+  'Select a SQLite file (.sqlite, .db, .sqlite3)': {
+    fr: 'Choisissez un fichier SQLite (.sqlite, .db, .sqlite3)',
+    ar: 'اختر ملف SQLite (.sqlite, .db, .sqlite3)'
+  },
+  'A safety backup of the current database is created automatically before replacement.': {
+    fr: 'Une sauvegarde de sécurité de la base actuelle est créée automatiquement avant le remplacement.',
+    ar: 'يتم إنشاء نسخة احتياطية من قاعدة البيانات الحالية تلقائيًا قبل الاستبدال.'
+  },
+  'Upload and replace database': {fr: 'Importer et remplacer la base', ar: 'رفع واستبدال قاعدة البيانات'},
+  'Uploading…': {fr: 'Importation en cours…', ar: 'جارٍ الرفع…'},
+  'Replace the active SQLite database? A backup of the current database will be saved first.': {
+    fr: 'Remplacer la base SQLite active ? Une sauvegarde de la base actuelle sera d’abord enregistrée.',
+    ar: 'استبدال قاعدة بيانات SQLite النشطة؟ سيتم حفظ نسخة احتياطية من القاعدة الحالية أولًا.'
+  },
+  'Database replaced successfully.': {fr: 'Base de données remplacée avec succès.', ar: 'تم استبدال قاعدة البيانات بنجاح.'},
+  'Backup saved:': {fr: 'Sauvegarde enregistrée :', ar: 'تم حفظ النسخة الاحتياطية:'},
+  'Download and upload are only available for file-based SQLite databases.': {
+    fr: 'Le téléchargement et l’importation sont disponibles uniquement pour les bases SQLite sur fichier.',
+    ar: 'التنزيل والرفع متاحان فقط لقواعد بيانات SQLite المخزنة كملف.'
+  },
+  'Choose a SQLite file first.': {fr: 'Choisissez d’abord un fichier SQLite.', ar: 'اختر ملف SQLite أولًا.'},
+  'Only .sqlite, .db, or .sqlite3 files are accepted.': {
+    fr: 'Seuls les fichiers .sqlite, .db ou .sqlite3 sont acceptés.',
+    ar: 'يُسمح فقط بملفات .sqlite أو .db أو .sqlite3.'
+  },
+  'Loading database information…': {
+    fr: 'Chargement des informations de la base…',
+    ar: 'جارٍ تحميل معلومات قاعدة البيانات…'
+  },
+  'The uploaded file is validated (SQLite header, integrity check, and required tables) before replacing the active database.': {
+    fr: 'Le fichier importé est vérifié (en-tête SQLite, intégrité et tables requises) avant de remplacer la base active.',
+    ar: 'يتم التحقق من الملف المرفوع (ترويسة SQLite، فحص السلامة، والجداول المطلوبة) قبل استبدال القاعدة النشطة.'
+  }
 });
 
 const resultMotionStyle = document.createElement('style');
@@ -134,22 +192,214 @@ resultMotionStyle.textContent = `
   @keyframes result-confetti{0%{opacity:0;transform:translateY(-10px) rotate(0)}12%{opacity:1}100%{opacity:0;transform:translateY(220px) rotate(430deg)}}
   @media(max-width:640px){.quiz-results{padding:19px 14px}.results-visual-grid{grid-template-columns:1fr}.results-rank-card{min-width:160px}.quiz-results-head h2{font-size:21px}}
   @media(prefers-reduced-motion:reduce){.quiz-results-modal *{animation:none!important;scroll-behavior:auto!important}}
+  .db-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:0 0 14px}
+  .db-meta-item{padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:#f8f9fc}
+  .db-meta-item small{display:block;color:var(--muted);font-size:11px;margin-bottom:2px}
+  .db-meta-item b{font-size:13px;word-break:break-all}
+  .db-status{margin-bottom:16px;padding:12px 15px;border-radius:10px;border:1px solid var(--line);font-size:13px}
+  .db-status.ok{background:#edf9f4;border-color:#bfe8d6;color:#11644a}
+  .db-status.err{background:#fff3f1;border-color:#f0ccc6;color:#9f3834}
+  .db-actions-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .db-path{display:block;color:var(--muted);font-size:12px;word-break:break-all;margin:0 0 14px}
 `;
 document.head.appendChild(resultMotionStyle);
 
 window.navItems = function () {
   const items = baseNavItems();
-  if (user?.role === 'ADMIN') items.push(['simulation', '♙', tr('Student simulation')]);
+  if (user?.role === 'ADMIN') {
+    items.push(['simulation', '♙', tr('Student simulation')]);
+    items.push(['database', '⛁', 'Database']);
+  }
   return items;
 };
 window.render = function () {
   baseRender();
-  if (page !== 'simulation' || user?.role !== 'ADMIN') return;
-  document.querySelector('#content').innerHTML = simulationPage();
-  bindSimulationPage();
-  const runId = localStorage.getItem(simulationRunKey);
-  if (runId && !simulationResult && !loadingSimulationRun) loadSimulationRun(runId);
+  if (user?.role !== 'ADMIN') return;
+  if (page === 'simulation') {
+    document.querySelector('#content').innerHTML = simulationPage();
+    bindSimulationPage();
+    const runId = localStorage.getItem(simulationRunKey);
+    if (runId && !simulationResult && !loadingSimulationRun) loadSimulationRun(runId);
+    return;
+  }
+  if (page === 'database') {
+    document.querySelector('#content').innerHTML = databasePage();
+    bindDatabasePage();
+    translatePage(document.querySelector('#content'));
+    if (!databaseInfoLoaded && !loadingDatabaseInfo) loadDatabaseInfo();
+  }
 };
+
+function formatFileSize(bytes) {
+  const size = Number(bytes) || 0;
+  if (size < 1024) return size + ' B';
+  if (size < 1024 * 1024) return (size / 1024).toFixed(1) + ' KB';
+  return (size / (1024 * 1024)).toFixed(2) + ' MB';
+}
+
+function databasePage() {
+  const info = databaseInfo;
+  const fileBased = info ? Boolean(info.fileBased) : true;
+  const statusHtml = databaseStatus
+    ? '<div class="db-status ' + (databaseStatus.type === 'error' ? 'err' : 'ok') + '" role="' +
+      (databaseStatus.type === 'error' ? 'alert' : 'status') + '">' + esc(databaseStatus.message) + '</div>'
+    : '';
+  const metricsHtml = info
+    ? '<div class="metrics">' +
+      '<div class="metric"><div class="metric-head"><span>Courses</span><span class="metric-icon">▤</span></div><strong>' + (info.courses ?? 0) + '</strong></div>' +
+      '<div class="metric"><div class="metric-head"><span>Questions</span><span class="metric-icon">☷</span></div><strong>' + (info.questions ?? 0) + '</strong></div>' +
+      '<div class="metric"><div class="metric-head"><span>Students</span><span class="metric-icon">♙</span></div><strong>' + (info.students ?? 0) + '</strong></div>' +
+      '<div class="metric"><div class="metric-head"><span>Quizzes completed</span><span class="metric-icon">✓</span></div><strong>' + (info.attempts ?? 0) + '</strong></div>' +
+      '</div>'
+    : '';
+  const metaHtml = info
+    ? '<div class="db-meta">' +
+      '<div class="db-meta-item"><small>File name</small><b>' + esc(info.fileName || '—') + '</b></div>' +
+      '<div class="db-meta-item"><small>File size</small><b>' + (fileBased ? esc(formatFileSize(info.sizeBytes)) : '—') + '</b></div>' +
+      '<div class="db-meta-item"><small>Last modified</small><b>' + (info.lastModified ? esc(new Date(info.lastModified).toLocaleString()) : '—') + '</b></div>' +
+      '</div>' + (info.filePath ? '<code class="db-path">' + esc(info.filePath) + '</code>' : '')
+    : '<p class="hint">Loading database information…</p>';
+  const unavailableHtml = info && !fileBased
+    ? '<p class="hint">Download and upload are only available for file-based SQLite databases.</p>'
+    : '';
+
+  return '<div class="heading"><div><div class="eyebrow">Storage</div><h1>Database management</h1>' +
+    '<p>Download a consistent SQLite backup or upload a replacement database file.</p></div>' +
+    '<button type="button" class="btn" id="refreshDatabaseInfo">Refresh info</button></div>' +
+    statusHtml + metricsHtml +
+    '<section class="panel" style="margin-bottom:16px"><div class="panel-head"><div><h2>Active database</h2></div></div>' + metaHtml + unavailableHtml + '</section>' +
+    '<div class="layout">' +
+    '<section class="panel"><div class="panel-head"><div><h2>Backup &amp; download</h2>' +
+    '<p>Export a clean snapshot of the active SQLite database directly to your browser.</p></div></div>' +
+    '<div class="db-actions-row"><button type="button" class="btn primary" id="downloadDatabaseBtn" ' + (fileBased ? '' : 'disabled') + '>Download SQLite file</button></div></section>' +
+    '<section class="panel"><div class="panel-head"><div><h2>Upload &amp; replace</h2>' +
+    '<p>A safety backup of the current database is created automatically before replacement.</p></div></div>' +
+    '<form id="uploadDatabaseForm" class="modal-form">' +
+    '<div class="field"><label for="databaseFileInput">Select a SQLite file (.sqlite, .db, .sqlite3)</label>' +
+    '<input type="file" id="databaseFileInput" name="file" accept=".sqlite,.db,.sqlite3" ' + (fileBased ? 'required' : 'disabled') + '></div>' +
+    '<p class="hint">The uploaded file is validated (SQLite header, integrity check, and required tables) before replacing the active database.</p>' +
+    '<div class="db-actions-row"><button type="submit" class="btn danger" id="uploadDatabaseBtn" ' + (fileBased ? '' : 'disabled') + '>Upload and replace database</button></div>' +
+    '</form></section></div>';
+}
+
+function bindDatabasePage() {
+  document.querySelector('#refreshDatabaseInfo')?.addEventListener('click', () => {
+    databaseStatus = null;
+    databaseInfoLoaded = false;
+    loadDatabaseInfo();
+  });
+  document.querySelector('#downloadDatabaseBtn')?.addEventListener('click', downloadDatabaseFile);
+  document.querySelector('#uploadDatabaseForm')?.addEventListener('submit', uploadDatabaseFile);
+}
+
+async function loadDatabaseInfo() {
+  loadingDatabaseInfo = true;
+  databaseInfoLoaded = true;
+  try {
+    databaseInfo = await api('/database/info');
+  } catch (error) {
+    databaseStatus = {type: 'error', message: error.message};
+  } finally {
+    loadingDatabaseInfo = false;
+    if (page === 'database') render();
+  }
+}
+
+function parseDownloadFilename(contentDisposition, fallback) {
+  if (!contentDisposition) return fallback;
+  const utf8Match = contentDisposition.match(/filename\*\s*=\s*UTF-8''([^;]+)/i);
+  if (utf8Match?.[1]) {
+    try { return decodeURIComponent(utf8Match[1].trim()); } catch {}
+  }
+  const plainMatch = contentDisposition.match(/filename\s*=\s*"?([^";]+)"?/i);
+  return plainMatch?.[1]?.trim() || fallback;
+}
+
+async function downloadDatabaseFile() {
+  const button = document.querySelector('#downloadDatabaseBtn');
+  if (!button) return;
+  const previousLabel = button.textContent;
+  button.disabled = true;
+  button.textContent = tr('Preparing download…');
+  try {
+    const headers = {};
+    if (token()) headers.Authorization = 'Bearer ' + token();
+    const response = await fetch('/api/quiz/database/download', {headers});
+    if (!response.ok) {
+      let message = 'Request failed (' + response.status + ')';
+      try { message = (await response.json()).detail || message; } catch {}
+      throw new Error(message);
+    }
+    const fileName = parseDownloadFilename(response.headers.get('Content-Disposition'), databaseInfo?.fileName || 'quiz-database.sqlite');
+    const blob = await response.blob();
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    databaseStatus = {type: 'ok', message: tr('Database downloaded.') + ' (' + fileName + ')'};
+    notify('Database downloaded.');
+  } catch (error) {
+    databaseStatus = {type: 'error', message: error.message};
+    notify(error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = previousLabel;
+    if (page === 'database') render();
+  }
+}
+
+async function uploadDatabaseFile(event) {
+  event.preventDefault();
+  const input = document.querySelector('#databaseFileInput');
+  const file = input?.files?.[0];
+  if (!file) {
+    notify('Choose a SQLite file first.');
+    return;
+  }
+  const lowerName = file.name.toLowerCase();
+  if (!lowerName.endsWith('.sqlite') && !lowerName.endsWith('.db') && !lowerName.endsWith('.sqlite3')) {
+    const message = tr('Only .sqlite, .db, or .sqlite3 files are accepted.');
+    databaseStatus = {type: 'error', message};
+    notify(message);
+    render();
+    return;
+  }
+  if (!confirm(tr('Replace the active SQLite database? A backup of the current database will be saved first.'))) return;
+
+  const button = document.querySelector('#uploadDatabaseBtn');
+  if (button) {
+    button.disabled = true;
+    button.textContent = tr('Uploading…');
+  }
+  try {
+    const formData = new FormData();
+    formData.append('file', file);
+    const headers = {};
+    if (token()) headers.Authorization = 'Bearer ' + token();
+    const response = await fetch('/api/quiz/database/upload', {method: 'POST', headers, body: formData});
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(payload.detail || 'Request failed (' + response.status + ')');
+    }
+    databaseInfo = payload.info || null;
+    databaseInfoLoaded = Boolean(payload.info);
+    simulationResult = null;
+    localStorage.removeItem(simulationRunKey);
+    const backupNote = payload.backupFile ? ' ' + tr('Backup saved:') + ' ' + payload.backupFile : '';
+    databaseStatus = {type: 'ok', message: tr('Database replaced successfully.') + backupNote};
+    try { await window.refreshData(); } catch (refreshError) { notify(refreshError.message); }
+    notify('Database replaced successfully.');
+  } catch (error) {
+    databaseStatus = {type: 'error', message: error.message};
+    notify(error.message);
+  } finally {
+    if (page === 'database') render();
+  }
+}
 
 function simulationPage() {
   const courses = db.courses.filter(course => Number(course.published) === 1);

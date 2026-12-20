@@ -33,6 +33,13 @@ each account uses the displayed shared test password. **Reset simulated student 
 accounts, credentials, attempts, and answers. Simulation metadata is created by `QuizSchemaInitializer`, keeping schema
 changes out of Flyway data migrations. Student registration reserves the simulation username prefix.
 
+Administrators can open **Database** from the sidebar to inspect active SQLite database metadata (`GET /api/quiz/database/info`),
+download a consistent SQLite snapshot (`GET /api/quiz/database/download` using `VACUUM main INTO` with checkpoint + copy fallback),
+or upload a replacement `.sqlite`, `.db`, or `.sqlite3` file (`POST /api/quiz/database/upload`, up to `100MB`). Uploaded files are
+verified (SQLite magic header, `PRAGMA quick_check`, and required `quiz_*` tables) before a timestamped `.bak-*.sqlite` backup of
+the current database is created, the file is swapped in with stale `-wal`/`-shm` cleanup and HikariCP connection eviction, and
+`QuizSchemaInitializer` ensures additive schema objects are present.
+
 ## Database and migrations
 
 - `V100__quiz_schema.sql` creates the SQLite quiz tables.
@@ -68,3 +75,5 @@ The user runs builds and tests from IntelliJ IDEA. Do not run build or test comm
 - 2026-12-08 — Connected student signup, admin/student session restoration, course and question management, profiles, notes, history, and quiz submissions to the SQLite-backed quiz API. Added student JWT resolution and server-side quiz answer validation; no build or test was run per the IDE workflow preference.
 - 2026-12-16 — Added admin-controlled labs, Lab 1 default activation, per-lab question assignment, Apache and backup
   labs, and Gold/Silver/Bronze standings ordered by mark and server-recorded completion time.
+- 2026-12-20 — Added admin-only SQLite database download and validated upload/replacement endpoints (`/api/quiz/database/**`)
+  with automatic `.bak-*.sqlite` safety backup, multipart upload limits (`100MB`), and the **Database** admin view in `lab-quiz.js`.
