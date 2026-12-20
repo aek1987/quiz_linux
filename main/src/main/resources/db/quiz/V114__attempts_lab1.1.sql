@@ -1,10 +1,3 @@
-/*
- place holder :
- insert into main.quiz_attempts (id, student_id, course_id, difficulty, score, total, started_at, completed_at, part_no, lab_id, duration_ms)
-values  (*, 117:130, 2, 'INTERMEDIATE', ?, 8, '2026-12-20T15:52:44.772Z', '2026-12-20T15:53:02.070Z', 1, 1, 17297)
-
- */
-
 INSERT INTO main.quiz_attempts
 (student_id, course_id, difficulty, score, total,
  started_at, completed_at, part_no, lab_id, duration_ms)
