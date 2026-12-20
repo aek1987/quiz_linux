@@ -80,6 +80,7 @@ VALUES
     );
 
 
+
 -- ============================================================
 -- ANSWERS
 -- ============================================================
@@ -154,89 +155,10 @@ VALUES
     'Quelle commande permet de créer un groupe nommé devteam ?',
     'sudo groupadd devteam', 1, 0
 ),
-(
-    'sudo useradd devteam', 0, 1,
-),
-(
-    'sudo groupmod devteam', 0, 2
-),
-(
-    'sudo groupdel devteam', 0, 3
-),
-
--- Q6: groups
-(
-    'Quelle commande affiche les groupes auxquels appartient l''utilisateur amine ?',
-    'groups amine', 1, 0
-),
-(
-    'whoami amine', 0, 1
-),
-(
-    'groupadd amine', 0, 2
-),
-(
-    'id -g amine', 0, 3
-),
-
 -- Q7: chown owner:group
 (
     'Quelle commande attribue le propriétaire ahmed et le groupe devteam au fichier projet.txt ?',
     'sudo chown ahmed:devteam projet.txt', 1, 0
-),
-(
-    'sudo chmod ahmed:devteam projet.txt', 0, 1
-),
-(
-    'sudo chgrp ahmed:devteam projet.txt', 0, 2
-),
-(
-    'sudo usermod ahmed:devteam projet.txt', 0, 3
-),
-
--- Q8: chgrp
-(
-    'Quelle commande modifie uniquement le groupe associé au fichier projet.txt vers devteam ?',
-    'sudo chgrp devteam projet.txt', 1, 0
-),
-(
-    'sudo chown devteam projet.txt', 0, 1
-),
-(
-    'sudo chmod devteam projet.txt', 0, 2
-),
-(
-    'sudo groupmod devteam projet.txt', 0, 3
-),
-
--- Q9: chmod 750
-(
-    'Quelle commande attribue les permissions rwxr-x--- au fichier script.sh ?',
-    'chmod 750 script.sh', 1, 0
-),
-(
-    'chmod 755 script.sh', 0, 1
-),
-(
-    'chmod 644 script.sh', 0, 2
-),
-(
-    'chmod 700 script.sh', 0, 3
-),
-
--- Q10: chown -R
-(
-    'Quelle commande modifie récursivement le propriétaire de /var/www/html vers www-data ?',
-    'sudo chown -R www-data /var/www/html', 1, 0
-),
-(
-    'sudo chown www-data /var/www/html', 0, 1
-),
-(
-    'sudo chmod -R www-data /var/www/html', 0, 2
-),
-(
-    'sudo chgrp -R www-data /var/www/html', 0, 3
 );
 
 
@@ -245,12 +167,12 @@ VALUES
 -- ============================================================
 
 INSERT INTO main.quiz_questions
-(course_id, lab_id, prompt, explanation)
+(course_id, lab_id, prompt, explanation, difficulty)
 SELECT
     3,
     17,
     q.prompt,
-    q.explanation
+    q.explanation , 'INTER'
 FROM _v116_questions q
 WHERE NOT EXISTS (
     SELECT 1
