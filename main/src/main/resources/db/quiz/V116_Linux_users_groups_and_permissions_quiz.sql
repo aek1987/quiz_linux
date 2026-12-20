@@ -150,18 +150,114 @@ VALUES
     'sudo usermod -r amine', 0, 3 , 2
 ),
 
+
 -- Q5: groupadd
 (
     'Quelle commande permet de créer un groupe nommé devteam ?',
     'sudo groupadd devteam', 1, 0
 ),
+(
+    'Quelle commande permet de créer un groupe nommé devteam ?',
+    'sudo useradd devteam', 0, 1
+),
+(
+    'Quelle commande permet de créer un groupe nommé devteam ?',
+    'sudo groupmod devteam', 0, 2
+),
+(
+    'Quelle commande permet de créer un groupe nommé devteam ?',
+    'sudo groupdel devteam', 0, 3
+),
+
+-- Q6: groups
+(
+    'Quelle commande affiche les groupes auxquels appartient l''utilisateur amine ?',
+    'groups amine', 1, 0
+),
+(
+    'Quelle commande affiche les groupes auxquels appartient l''utilisateur amine ?',
+    'whoami amine', 0, 1
+),
+(
+    'Quelle commande affiche les groupes auxquels appartient l''utilisateur amine ?',
+    'groupadd amine', 0, 2
+),
+(
+    'Quelle commande affiche les groupes auxquels appartient l''utilisateur amine ?',
+    'id -g amine', 0, 3
+),
+
 -- Q7: chown owner:group
 (
     'Quelle commande attribue le propriétaire ahmed et le groupe devteam au fichier projet.txt ?',
     'sudo chown ahmed:devteam projet.txt', 1, 0
+),
+(
+    'Quelle commande attribue le propriétaire ahmed et le groupe devteam au fichier projet.txt ?',
+    'sudo chmod ahmed:devteam projet.txt', 0, 1
+),
+(
+    'Quelle commande attribue le propriétaire ahmed et le groupe devteam au fichier projet.txt ?',
+    'sudo chgrp ahmed:devteam projet.txt', 0, 2
+),
+(
+    'Quelle commande attribue le propriétaire ahmed et le groupe devteam au fichier projet.txt ?',
+    'sudo usermod ahmed:devteam projet.txt', 0, 3
+),
+
+-- Q8: chgrp
+(
+    'Quelle commande modifie uniquement le groupe associé au fichier projet.txt vers devteam ?',
+    'sudo chgrp devteam projet.txt', 1, 0
+),
+(
+    'Quelle commande modifie uniquement le groupe associé au fichier projet.txt vers devteam ?',
+    'sudo chown devteam projet.txt', 0, 1
+),
+(
+    'Quelle commande modifie uniquement le groupe associé au fichier projet.txt vers devteam ?',
+    'sudo chmod devteam projet.txt', 0, 2
+),
+(
+    'Quelle commande modifie uniquement le groupe associé au fichier projet.txt vers devteam ?',
+    'sudo groupmod devteam projet.txt', 0, 3
+),
+
+-- Q9: chmod 750
+(
+    'Quelle commande attribue les permissions rwxr-x--- au fichier script.sh ?',
+    'chmod 750 script.sh', 1, 0
+),
+(
+    'Quelle commande attribue les permissions rwxr-x--- au fichier script.sh ?',
+    'chmod 755 script.sh', 0, 1
+),
+(
+    'Quelle commande attribue les permissions rwxr-x--- au fichier script.sh ?',
+    'chmod 644 script.sh', 0, 2
+),
+(
+    'Quelle commande attribue les permissions rwxr-x--- au fichier script.sh ?',
+    'chmod 700 script.sh', 0, 3
+),
+
+-- Q10: chown -R
+(
+    'Quelle commande modifie récursivement le propriétaire de /var/www/html vers www-data ?',
+    'sudo chown -R www-data /var/www/html', 1, 0
+),
+(
+    'Quelle commande modifie récursivement le propriétaire de /var/www/html vers www-data ?',
+    'sudo chown www-data /var/www/html', 0, 1
+),
+(
+    'Quelle commande modifie récursivement le propriétaire de /var/www/html vers www-data ?',
+    'sudo chmod -R www-data /var/www/html', 0, 2
+),
+(
+    'Quelle commande modifie récursivement le propriétaire de /var/www/html vers www-data ?',
+    'sudo chgrp -R www-data /var/www/html', 0, 3
 );
-
-
 -- ============================================================
 -- INSERT QUESTIONS (skip existing questions)
 -- ============================================================
@@ -172,7 +268,7 @@ SELECT
     3,
     17,
     q.prompt,
-    q.explanation , 'INTER'
+    q.explanation , 'INTERMEDIATE'
 FROM _v116_questions q
 WHERE NOT EXISTS (
     SELECT 1
