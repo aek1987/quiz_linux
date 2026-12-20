@@ -1,17 +1,21 @@
 package dz.quiz.quiz;
 
 import dz.quiz.quiz.QuizModels.*;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import java.text.Normalizer;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 import java.util.List;
 
 @Service
 public class QuizService {
+    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
+    private static final String SIMULATION_LOGIN_PREFIX = "__learnspace_sim_";
     private final QuizMapper mapper;
 
     public QuizService(QuizMapper mapper) {
@@ -162,12 +166,97 @@ public class QuizService {
 
     }
 
-    public void saveProfile(long id, StudentInput input) {
-        mapper.updateStudentProfile(id, input.displayName(), input.email(), normalizeDifficulty(input.level()));
+    public Student saveProfile(long id, StudentInput input, boolean isAdmin) {
+        Student existing = mapper.studentById(id);
+        if (existing == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Student not found.");
+        if (input == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Profile details are required.");
+
+        String login = resolveLogin(input.login(), existing, isAdmin);
+        String displayName = resolveDisplayName(input.displayName(), existing.displayName());
+        String email = resolveEmail(input.email(), existing.email());
+        String level = input.level() == null || input.level().isBlank() ? existing.level() : normalizeDifficulty(input.level());
+
+        try {
+            mapper.updateStudentProfile(id, login, displayName, email, level);
+        } catch (DuplicateKeyException duplicate) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This username is already taken.");
+        }
+        return mapper.studentById(id);
     }
 
-    public void updateStudent(long id, StudentInput input) {
-        mapper.updateStudentAdmin(id, new StudentInput(input.login(), input.displayName(), input.email(), normalizeDifficulty(input.level()), input.status(), input.role()));
+    public Student updateStudent(long id, StudentInput input) {
+        Student existing = mapper.studentById(id);
+        if (existing == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Student not found.");
+        if (input == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Account details are required.");
+
+        boolean targetIsAdmin = "ADMIN".equalsIgnoreCase(existing.role());
+        String login = resolveLogin(input.login(), existing, targetIsAdmin);
+        String displayName = resolveDisplayName(input.displayName(), existing.displayName());
+        String email = resolveEmail(input.email(), existing.email());
+        String level = input.level() == null || input.level().isBlank() ? existing.level() : normalizeDifficulty(input.level());
+        String status = resolveStatus(input.status(), existing.status(), targetIsAdmin);
+        String role = existing.role();
+
+        try {
+            mapper.updateStudentAdmin(id, new StudentInput(login, displayName, email, level, status, role));
+        } catch (DuplicateKeyException duplicate) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This username is already taken.");
+        }
+        return mapper.studentById(id);
+    }
+
+    private String resolveLogin(String rawLogin, Student existing, boolean isAdminAccount) {
+        if (rawLogin == null || rawLogin.isBlank()) return existing.login();
+        String login = rawLogin.trim();
+        if (login.length() > 100) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter a username of 1 to 100 characters.");
+        }
+        boolean changed = !login.equals(existing.login());
+        if (isAdminAccount && changed) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Administrator sign-in username is managed in server configuration.");
+        }
+        if (!isAdminAccount && changed) {
+            if ("admin".equalsIgnoreCase(login) || login.toLowerCase(Locale.ROOT).startsWith(SIMULATION_LOGIN_PREFIX)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This username is not available.");
+            }
+        }
+        if (mapper.findStudentByLoginIgnoreCaseExcludingId(login, existing.id()) != null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This username is already taken.");
+        }
+        return login;
+    }
+
+    private String resolveDisplayName(String rawName, String existingName) {
+        if (rawName == null) return existingName;
+        String name = rawName.trim();
+        if (name.isEmpty() || name.length() > 100) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter a display name of 1 to 100 characters.");
+        }
+        return name;
+    }
+
+    private String resolveEmail(String rawEmail, String existingEmail) {
+        String current = existingEmail == null ? "" : existingEmail;
+        if (rawEmail == null) return current;
+        String email = rawEmail.trim();
+        if (email.isEmpty()) return "";
+        if (email.equals(current)) return email;
+        if (email.length() > 180 || !EMAIL_PATTERN.matcher(email).matches()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter a valid email address.");
+        }
+        return email;
+    }
+
+    private String resolveStatus(String rawStatus, String existingStatus, boolean targetIsAdmin) {
+        if (rawStatus == null || rawStatus.isBlank()) return existingStatus;
+        String status = rawStatus.trim().toUpperCase(Locale.ROOT);
+        if (!"ACTIVE".equals(status) && !"SUSPENDED".equals(status)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid account status.");
+        }
+        if (targetIsAdmin && "SUSPENDED".equals(status)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Administrator accounts cannot be suspended.");
+        }
+        return status;
     }
 
     @Transactional

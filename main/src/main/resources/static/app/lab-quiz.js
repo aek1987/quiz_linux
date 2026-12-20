@@ -145,6 +145,52 @@ Object.assign(translations, {
   'Could not refresh results:': {
     fr: 'Impossible d’actualiser les résultats :',
     ar: 'تعذر تحديث النتائج:'
+  },
+  'Username': {fr: 'Nom d’utilisateur', ar: 'اسم المستخدم'},
+  'Role': {fr: 'Rôle', ar: 'الدور'},
+  'Admin': {fr: 'Admin', ar: 'مسؤول'},
+  'Student': {fr: 'Étudiant', ar: 'طالب'},
+  'Edit account': {fr: 'Modifier le compte', ar: 'تعديل الحساب'},
+  'Save account': {fr: 'Enregistrer le compte', ar: 'حفظ الحساب'},
+  'Account updated.': {fr: 'Compte mis à jour.', ar: 'تم تحديث الحساب.'},
+  'Profile updated.': {fr: 'Profil mis à jour.', ar: 'تم تحديث الملف الشخصي.'},
+  'Suspended': {fr: 'Suspendu', ar: 'موقوف'},
+  'Set password': {fr: 'Mot de passe', ar: 'تعيين كلمة المرور'},
+  'No accounts match your search.': {
+    fr: 'Aucun compte ne correspond à votre recherche.',
+    ar: 'لا توجد حسابات تطابق بحثك.'
+  },
+  'Update usernames, names, emails, and progress for student and administrator accounts.': {
+    fr: 'Modifiez les noms d’utilisateur, noms, e-mails et suivez les progrès des comptes étudiants et administrateurs.',
+    ar: 'عدّل أسماء المستخدمين والأسماء والبريد الإلكتروني وتابع تقدّم حسابات الطلاب والمسؤولين.'
+  },
+  'If you change the username, the student must sign in with the new username next time.': {
+    fr: 'Si vous modifiez le nom d’utilisateur, l’étudiant devra se connecter avec le nouveau nom la prochaine fois.',
+    ar: 'إذا غيّرت اسم المستخدم، يجب على الطالب تسجيل الدخول بالاسم الجديد في المرة القادمة.'
+  },
+  'Administrator sign-in username is managed in server configuration.': {
+    fr: 'Le nom d’utilisateur administrateur est géré dans la configuration du serveur.',
+    ar: 'اسم مستخدم المسؤول يُدار من إعدادات الخادم.'
+  },
+  'Your session will stay active after changing your username.': {
+    fr: 'Votre session restera active après le changement de nom d’utilisateur.',
+    ar: 'ستبقى جلستك نشطة بعد تغيير اسم المستخدم.'
+  },
+  'Sign out': {fr: 'Déconnexion', ar: 'تسجيل الخروج'},
+  'This username is already taken.': {fr: 'Ce nom d’utilisateur est déjà utilisé.', ar: 'اسم المستخدم هذا مستخدم بالفعل.'},
+  'This username is not available.': {fr: 'Ce nom d’utilisateur n’est pas disponible.', ar: 'اسم المستخدم هذا غير متاح.'},
+  'Enter a valid email address.': {fr: 'Saisissez une adresse e-mail valide.', ar: 'أدخل بريدًا إلكترونيًا صالحًا.'},
+  'Enter a username of 1 to 100 characters.': {
+    fr: 'Saisissez un nom d’utilisateur de 1 à 100 caractères.',
+    ar: 'أدخل اسم مستخدم من 1 إلى 100 حرف.'
+  },
+  'Enter a display name of 1 to 100 characters.': {
+    fr: 'Saisissez un nom affiché de 1 à 100 caractères.',
+    ar: 'أدخل اسمًا معروضًا من 1 إلى 100 حرف.'
+  },
+  'Search by name, username, or email…': {
+    fr: 'Rechercher par nom, identifiant ou e-mail…',
+    ar: 'ابحث بالاسم أو اسم المستخدم أو البريد…'
   }
 });
 
@@ -273,6 +319,12 @@ window.render = function () {
     bindResultsPage();
     translatePage(document.querySelector('#content'));
     if (entering) loadQuizResults();
+    return;
+  }
+  if (page === 'students') {
+    document.querySelector('#content').innerHTML = studentsManagementPage();
+    bindStudentsPage();
+    translatePage(document.querySelector('#content'));
     return;
   }
   if (page === 'simulation') {
@@ -822,6 +874,7 @@ window.courseCard = function (course) {
 };
 
 window.action = async function (actionName, id) {
+  if (actionName === 'edit-student') return editStudentModal(id);
   if (actionName === 'manage-labs') return manageLabs(id);
   if (actionName === 'add-question' || actionName === 'edit-question') {
     if (!db.labs?.length) {
@@ -1207,4 +1260,193 @@ window.runQuiz = async function (courseId, labNo) {
     };
   };
   showQuestion();
+};
+
+function studentsManagementPage() {
+  const query = (filter || '').trim().toLowerCase();
+  const rows = (db.students || []).filter(account => {
+    if (!query) return true;
+    const haystack = [account.displayName, account.login, account.email].filter(Boolean).join(' ').toLowerCase();
+    return haystack.includes(query);
+  });
+  const body = rows.length
+    ? rows.map(account => {
+      const isAdminAccount = account.role === 'ADMIN';
+      const attempts = (db.attempts || []).filter(item => item.studentId === account.id);
+      const actions = isAdminAccount
+        ? '<button class="btn" type="button" data-action="edit-student" data-id="' + account.id + '">' + esc(tr('Edit')) + '</button>'
+        : '<button class="btn" type="button" data-action="edit-student" data-id="' + account.id + '">' + esc(tr('Edit')) + '</button>' +
+          '<button class="btn" type="button" data-action="toggle-student" data-id="' + account.id + '">' + esc(tr(account.status === 'ACTIVE' ? 'Suspend' : 'Activate')) + '</button>' +
+          '<button class="btn" type="button" data-action="set-password" data-id="' + account.id + '">' + esc(tr('Set password')) + '</button>';
+      return '<tr>' +
+        '<td><b>' + esc(account.displayName) + '</b></td>' +
+        '<td><code>' + esc(account.login) + '</code></td>' +
+        '<td>' + esc(account.email || '—') + '</td>' +
+        '<td><span class="tag">' + esc(tr(isAdminAccount ? 'Admin' : 'Student')) + '</span></td>' +
+        '<td>' + esc(label(account.level)) + '</td>' +
+        '<td><span class="tag">' + esc(tr(account.status === 'ACTIVE' ? 'Active' : 'Suspended')) + '</span></td>' +
+        '<td>' + attempts.length + '</td>' +
+        '<td>' + avg(attempts) + '%</td>' +
+        '<td><div class="table-actions">' + actions + '</div></td>' +
+        '</tr>';
+    }).join('')
+    : '<tr><td colspan="9">' + empty(tr('No accounts match your search.')) + '</td></tr>';
+
+  return '<div class="heading"><div><div class="eyebrow">People</div><h1>Student accounts</h1>' +
+    '<p>Update usernames, names, emails, and progress for student and administrator accounts.</p></div></div>' +
+    '<div class="filters"><input class="search" id="search" placeholder="Search by name, username, or email…" value="' + esc(filter) + '"></div>' +
+    '<div class="panel table-wrap"><table class="table"><thead><tr>' +
+    '<th>Learner</th><th>Username</th><th>Email</th><th>Role</th><th>Level</th><th>Status</th><th>Quizzes</th><th>Average</th><th></th>' +
+    '</tr></thead><tbody>' + body + '</tbody></table></div>';
+}
+
+function bindStudentsPage() {
+  document.querySelectorAll('#content [data-action]').forEach(button => {
+    button.onclick = () => window.action(button.dataset.action, Number(button.dataset.id));
+  });
+  const searchInput = document.querySelector('#search');
+  if (searchInput) {
+    searchInput.oninput = event => {
+      filter = event.target.value;
+      const pos = event.target.selectionStart ?? filter.length;
+      render();
+      const nextInput = document.querySelector('#search');
+      nextInput?.focus();
+      nextInput?.setSelectionRange(pos, pos);
+    };
+  }
+}
+
+function editStudentModal(id) {
+  const account = (db.students || []).find(item => Number(item.id) === Number(id));
+  if (!account) return;
+  const isAdminAccount = account.role === 'ADMIN';
+  const usernameHint = isAdminAccount
+    ? 'Administrator sign-in username is managed in server configuration.'
+    : 'If you change the username, the student must sign in with the new username next time.';
+  const statusField = isAdminAccount
+    ? ''
+    : '<div class="field"><label>Status</label><select name="status">' +
+      '<option value="ACTIVE" ' + (account.status === 'ACTIVE' ? 'selected' : '') + '>Active</option>' +
+      '<option value="SUSPENDED" ' + (account.status === 'SUSPENDED' ? 'selected' : '') + '>Suspended</option>' +
+      '</select></div>';
+
+  modal('Edit account',
+    '<form id="editStudentForm" class="modal-form">' +
+    '<div id="editStudentError" class="db-status err hidden" role="alert"></div>' +
+    '<div class="field"><label>Username</label>' +
+    '<input name="login" maxlength="100" value="' + esc(account.login || '') + '" ' + (isAdminAccount ? 'disabled' : 'required') + '>' +
+    '<span class="hint">' + esc(usernameHint) + '</span></div>' +
+    '<div class="field"><label>Display name</label>' +
+    '<input name="displayName" maxlength="100" value="' + esc(account.displayName || '') + '" required></div>' +
+    '<div class="field"><label>Email</label>' +
+    '<input name="email" type="email" maxlength="180" value="' + esc(account.email || '') + '"></div>' +
+    '<div class="field"><label>Difficulty level</label><select name="level">' +
+    ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'].map(x => '<option value="' + x + '" ' + (account.level === x ? 'selected' : '') + '>' + esc(label(x)) + '</option>').join('') +
+    '</select></div>' +
+    statusField +
+    '<div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Cancel</button>' +
+    '<button type="submit" class="btn primary">Save account</button></div></form>');
+
+  document.querySelector('#editStudentForm').onsubmit = async event => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const submitBtn = event.currentTarget.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
+    const payload = {
+      login: isAdminAccount ? account.login : String(form.get('login') || '').trim(),
+      displayName: String(form.get('displayName') || '').trim(),
+      email: String(form.get('email') || '').trim(),
+      level: String(form.get('level') || account.level),
+      status: isAdminAccount ? account.status : String(form.get('status') || account.status),
+      role: account.role
+    };
+    try {
+      await api('/students/' + id, {method: 'PUT', body: JSON.stringify(payload)});
+      await window.refreshData();
+      closeModal();
+      notify('Account updated.');
+      render();
+    } catch (error) {
+      const errorBox = document.querySelector('#editStudentError');
+      if (errorBox) {
+        errorBox.textContent = tr(error.message);
+        errorBox.classList.remove('hidden');
+      }
+      notify(error.message);
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  };
+}
+
+window.profileModal = function () {
+  const isAdminAccount = user.role === 'ADMIN';
+  const usernameHint = isAdminAccount
+    ? 'Administrator sign-in username is managed in server configuration.'
+    : 'Your session will stay active after changing your username.';
+
+  modal('Your profile',
+    '<form id="profileForm" class="modal-form">' +
+    '<div id="profileError" class="db-status err hidden" role="alert"></div>' +
+    '<div class="field"><label>Username</label>' +
+    '<input name="login" maxlength="100" value="' + esc(user.login || '') + '" ' + (isAdminAccount ? 'disabled' : 'required') + '>' +
+    '<span class="hint">' + esc(usernameHint) + '</span></div>' +
+    '<div class="field"><label>Display name</label>' +
+    '<input name="name" maxlength="100" value="' + esc(user.displayName || '') + '" required></div>' +
+    '<div class="field"><label>Email</label>' +
+    '<input name="email" type="email" maxlength="180" value="' + esc(user.email || '') + '"></div>' +
+    '<div class="field"><label>Difficulty level</label><select name="level">' +
+    ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'].map(x => '<option value="' + x + '" ' + (user.level === x ? 'selected' : '') + '>' + esc(label(x)) + '</option>').join('') +
+    '</select></div>' +
+    '<div class="hint">' + esc(tr(isAdminAccount ? 'Administrator' : 'Student')) + '</div>' +
+    '<div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Cancel</button>' +
+    '<button type="submit" class="btn primary">Save profile</button></div>' +
+    '<button type="button" class="btn" id="switchUser">Sign out</button></form>');
+
+  document.querySelector('#profileForm').onsubmit = async event => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const submitBtn = event.currentTarget.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
+    const payload = {
+      login: isAdminAccount ? user.login : String(form.get('login') || '').trim(),
+      displayName: String(form.get('name') || '').trim(),
+      email: String(form.get('email') || '').trim(),
+      level: String(form.get('level') || user.level)
+    };
+    try {
+      const result = await api('/me', {method: 'PUT', body: JSON.stringify(payload)});
+      if (result?.token && !isAdminAccount) {
+        localStorage.setItem(STUDENT_TOKEN, result.token);
+      }
+      if (result?.profile) {
+        user = {...user, ...result.profile, role: user.role};
+        localStorage.setItem(USER, JSON.stringify(user));
+      }
+      await window.refreshData();
+      const levelSelect = document.querySelector('#levelSelect');
+      if (levelSelect) levelSelect.value = user.level;
+      closeModal();
+      notify('Profile updated.');
+      render();
+    } catch (error) {
+      const errorBox = document.querySelector('#profileError');
+      if (errorBox) {
+        errorBox.textContent = tr(error.message);
+        errorBox.classList.remove('hidden');
+      }
+      notify(error.message);
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  };
+
+  document.querySelector('#switchUser').onclick = () => {
+    localStorage.removeItem(USER);
+    localStorage.removeItem(STUDENT_TOKEN);
+    localStorage.removeItem('jwt');
+    localStorage.removeItem('userInfo');
+    sessionStorage.removeItem('learnspace-admin-token');
+    document.cookie = 'brg-rend-token=; Path=/; Max-Age=0; SameSite=Lax';
+    location.assign(user.role === 'ADMIN' ? '/admin' : '/login');
+  };
 };

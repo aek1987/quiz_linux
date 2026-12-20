@@ -1,12 +1,21 @@
 package dz.quiz.quiz;
 
 import dz.quiz.quiz.QuizModels.*;
+import dz.quiz.service.SessionCacheService;
+import dz.quiz.service.dto.UserInfoDto;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.HashSet;
@@ -21,12 +30,17 @@ import org.springframework.transaction.annotation.Transactional;
 @RequestMapping("/api/quiz")
 @PreAuthorize("isAuthenticated()")
 public class QuizController {
+    private static final long STUDENT_TOKEN_TTL_SECONDS = 60L * 60 * 24 * 30;
     private final QuizService service;
     private final PasswordEncoder passwordEncoder;
+    private final JwtEncoder jwtEncoder;
+    private final SessionCacheService cacheService;
 
-    public QuizController(QuizService service, PasswordEncoder passwordEncoder) {
+    public QuizController(QuizService service, PasswordEncoder passwordEncoder, JwtEncoder jwtEncoder, SessionCacheService cacheService) {
         this.service = service;
         this.passwordEncoder = passwordEncoder;
+        this.jwtEncoder = jwtEncoder;
+        this.cacheService = cacheService;
     }
 
     private boolean admin(Authentication a) {
@@ -157,9 +171,39 @@ public class QuizController {
 
     @PutMapping("/me")
     public Map<String, Object> updateMe(Authentication auth, @RequestBody StudentInput input) {
-        Student s = profile(auth);
-        service.saveProfile(s.id(), input);
-        return Map.of("profile", service.student(auth.getName(), input.displayName(), input.email()));
+        Student current = profile(auth);
+        boolean isAdmin = admin(auth);
+        Student updated = service.saveProfile(current.id(), input, isAdmin);
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("profile", updated);
+        if (!isAdmin && !updated.login().equals(auth.getName())) {
+            String token = reissueStudentToken(updated);
+            response.put("token", token);
+            response.put("expiresIn", STUDENT_TOKEN_TTL_SECONDS);
+        }
+        return response;
+    }
+
+    private String reissueStudentToken(Student student) {
+        String login = student.login();
+        Instant now = Instant.now();
+        String token = jwtEncoder.encode(JwtEncoderParameters.from(
+                JwsHeader.with(MacAlgorithm.HS512).build(),
+                JwtClaimsSet.builder()
+                        .issuer("https://learnspace.local")
+                        .issuedAt(now)
+                        .expiresAt(now.plusSeconds(STUDENT_TOKEN_TTL_SECONDS))
+                        .subject(login)
+                        .claim("auth", "ROLE_USER")
+                        .claim("student_password_authenticated", true)
+                        .build())).getTokenValue();
+        UserInfoDto userInfo = new UserInfoDto();
+        userInfo.setLogin(login);
+        userInfo.setFirstName(student.displayName());
+        userInfo.setEmail(student.email());
+        userInfo.setAuthorities(List.of("ROLE_USER"));
+        cacheService.put(token, userInfo, STUDENT_TOKEN_TTL_SECONDS);
+        return token;
     }
 
     @GetMapping("/me/notes")
@@ -175,9 +219,9 @@ public class QuizController {
 
     @PutMapping("/students/{id}")
     @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ADMIN')")
-    public Map<String, String> updateStudent(@PathVariable long id, @RequestBody StudentInput input) {
-        service.updateStudent(id, input);
-        return Map.of("status", "updated");
+    public Map<String, Object> updateStudent(@PathVariable long id, @RequestBody StudentInput input) {
+        Student updated = service.updateStudent(id, input);
+        return Map.of("status", "updated", "student", updated);
     }
 
     @PutMapping("/students/{id}/password")

@@ -42,8 +42,9 @@ public interface QuizMapper {
     String studentPasswordHash(@Param("login") String login);
     Student studentByLogin(@Param("login") String login);
     Student findStudentByLogin(@Param("login") String login);
+    Student findStudentByLoginIgnoreCaseExcludingId(@Param("login") String login, @Param("id") long id);
     Student studentById(@Param("id") long id);
-    int updateStudentProfile(@Param("id") long id, @Param("name") String name, @Param("email") String email, @Param("level") String level);
+    int updateStudentProfile(@Param("id") long id, @Param("login") String login, @Param("name") String name, @Param("email") String email, @Param("level") String level);
     int updateStudentProfile0(@Param("id") long id, @Param("name") String name, @Param("email") String email, @Param("level") String level);
     int updateStudentAdmin(@Param("id") long id, @Param("input") StudentInput input);
     List<Student> students();

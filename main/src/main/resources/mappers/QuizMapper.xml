@@ -191,6 +191,11 @@
         ROUND(AVG(100.0*a.score/NULLIF(a.total,0))) FROM quiz_attempts a WHERE s.id=a.student_id AND a.completed_at IS
         NOT NULL),0) average_score FROM quiz_students s WHERE s.login=#{login}
     </select>
+    <select id="findStudentByLoginIgnoreCaseExcludingId" resultMap="student">SELECT s.*,(SELECT COUNT(*) FROM quiz_attempts a WHERE
+        s.id=a.student_id AND a.completed_at IS NOT NULL) attempt_count,COALESCE((SELECT
+        ROUND(AVG(100.0*a.score/NULLIF(a.total,0))) FROM quiz_attempts a WHERE s.id=a.student_id AND a.completed_at IS
+        NOT NULL),0) average_score FROM quiz_students s WHERE LOWER(s.login)=LOWER(#{login}) AND s.id != #{id} LIMIT 1
+    </select>
     <select id="studentById" resultMap="student">SELECT s.*,(SELECT COUNT(*) FROM quiz_attempts a WHERE
         a.student_id=s.id AND a.completed_at IS NOT NULL) attempt_count,COALESCE((SELECT
         ROUND(AVG(100.0*a.score/NULLIF(a.total,0))) FROM quiz_attempts a WHERE a.student_id=s.id AND a.completed_at IS
@@ -201,11 +206,11 @@
         quiz_attempts a WHERE a.student_id=s.id AND a.completed_at IS NOT NULL),0) average_score FROM quiz_students s
         ORDER BY created_at DESC
     </select>
-    <update id="updateStudentProfile">UPDATE quiz_students SET display_name=#{name},email=#{email},level=#{level} WHERE
+    <update id="updateStudentProfile">UPDATE quiz_students SET login=#{login},display_name=#{name},email=#{email},level=#{level} WHERE
         id=#{id}
     </update>
     <update id="updateStudentAdmin">UPDATE quiz_students SET
-        display_name=#{input.displayName},email=#{input.email},level=#{input.level},status=#{input.status},role=#{input.role}
+        login=#{input.login},display_name=#{input.displayName},email=#{input.email},level=#{input.level},status=#{input.status},role=#{input.role}
         WHERE id=#{id}
     </update>
     <update id="markStudentAdmin">UPDATE quiz_students SET role='ADMIN' WHERE id=#{id}</update>

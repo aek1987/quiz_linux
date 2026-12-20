@@ -87,5 +87,9 @@ The user runs builds and tests from IntelliJ IDEA. Do not run build or test comm
 - 2026-12-20 — Added `ReloadableDataSource` so database upload/replacement drains active connections, closes the HikariCP pool
   to release SQLite OS file locks, deletes stale `-wal`/`-shm`/`-journal` sidecars, swaps the file, and reconnects a fresh pool
   for Spring and MyBatis.
+- 2026-12-20 — Enabled updating usernames (`login`), display names, emails, and levels for students and display names/emails/levels
+  for administrators in **Student accounts** (`PUT /api/quiz/students/{id}`) and **Your profile** (`PUT /api/quiz/me`), with
+  case-insensitive username uniqueness validation, email format validation, preserved admin sign-in usernames, and automatic student
+  JWT re-issuance on self-username change.
 - 2026-12-20 — Added course ID and lab ID filters, best-first ranking (score percentage, then completion time), and
   response-chained 30-second auto-refresh to **Quiz results** via `/api/quiz/attempts` (`courseId`, `labId`, `sort=best`).
