@@ -42,7 +42,16 @@ public class DbConfig {
             }
         }
         ensureDatabaseDirectory(jdbcUrl);
-        return DataSourceBuilder.create().driverClassName("org.sqlite.JDBC").url(jdbcUrl).build();
+
+        System.out.println("========== DATABASE CONFIGURATION ==========");
+        System.out.println("DB_FILE = " + System.getenv("DB_FILE"));
+        System.out.println("SQLite JDBC URL = " + jdbcUrl);
+        System.out.println("============================================");
+
+        return DataSourceBuilder.create()
+                .driverClassName("org.sqlite.JDBC")
+                .url(jdbcUrl)
+                .build();
     }
 
     private void ensureDatabaseDirectory(String jdbcUrl) {
