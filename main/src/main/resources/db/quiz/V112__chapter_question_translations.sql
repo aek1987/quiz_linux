@@ -96,6 +96,7 @@ INSERT INTO _chapter_questions VALUES
 (2,2,'Que désigne le PID d’un processus ?','What does a process ID identify?','ماذا يحدد معرّف العملية؟','Le PID identifie un processus en cours.','Un processus en cours','Un groupe d’utilisateurs','Un répertoire','Un paquet');
 
 -- Reuse matching questions so historical results keep their question IDs.
+alter table quiz_questions add column lab_id INTEGER NULL;
 INSERT INTO quiz_questions(course_id,lab_id,difficulty,prompt,explanation)
 SELECT t.course_id,l.id,'INTERMEDIATE',q.fr,q.explanation
 FROM _chapter_questions q JOIN _chapter_targets t ON t.day_no=q.day_no

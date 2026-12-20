@@ -220,7 +220,7 @@ spring:
   datasource:
     driverClassName: org.sqlite.JDBC
     # DB_FILE may override the saved choice for deployments that use environment config.
-    jdbcUrl: jdbc:sqlite:${DB_FILE:${user.home}/quiz/db/quiz-1.0.sqlite}
+    jdbcUrl: jdbc:sqlite:${DB_FILE:${user.home}/quiz/db/quiz-1.2.sqlite}
 brg-rend:
   config-file: ${BRG_REND_CONFIG_FILE:${user.home}/quiz/config.json}
   mybatis:

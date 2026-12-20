@@ -1,3 +1,6 @@
+alter table quiz_attempts add column lab_id INTEGER NULL;
+alter table quiz_attempts add column duration_ms INTEGER NULL;
+
 INSERT INTO main.quiz_attempts
 (student_id, course_id, difficulty, score, total,
  started_at, completed_at, part_no, lab_id, duration_ms)
