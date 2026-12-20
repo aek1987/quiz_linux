@@ -33,12 +33,19 @@ each account uses the displayed shared test password. **Reset simulated student 
 accounts, credentials, attempts, and answers. Simulation metadata is created by `QuizSchemaInitializer`, keeping schema
 changes out of Flyway data migrations. Student registration reserves the simulation username prefix.
 
+Administrators can open **Results** from the sidebar to review completed quiz attempts ordered from best score to lowest
+(mark percentage descending, positive server-recorded completion time ascending, then most recent completion). The page
+filters attempts via `GET /api/quiz/attempts` using optional `courseId`, `labId`, and `sort=best` query parameters, and
+auto-refreshes every 30 seconds after the previous server response finishes (with a manual **Refresh** button and live status
+indicator).
+
 Administrators can open **Database** from the sidebar to inspect active SQLite database metadata (`GET /api/quiz/database/info`),
 download a consistent SQLite snapshot (`GET /api/quiz/database/download` using `VACUUM main INTO` with checkpoint + copy fallback),
 or upload a replacement `.sqlite`, `.db`, or `.sqlite3` file (`POST /api/quiz/database/upload`, up to `100MB`). Uploaded files are
 verified (SQLite magic header, `PRAGMA quick_check`, and required `quiz_*` tables) before a timestamped `.bak-*.sqlite` backup of
-the current database is created, the file is swapped in with stale `-wal`/`-shm` cleanup and HikariCP connection eviction, and
-`QuizSchemaInitializer` ensures additive schema objects are present.
+the current database is created, `ReloadableDataSource` drains and closes the active HikariCP pool to release SQLite file locks,
+stale `-wal`/`-shm`/`-journal` sidecars are removed, the replacement file is moved into place, a fresh HikariCP pool is reconnected,
+and `QuizSchemaInitializer` ensures additive schema objects are present.
 
 ## Database and migrations
 
@@ -77,3 +84,8 @@ The user runs builds and tests from IntelliJ IDEA. Do not run build or test comm
   labs, and Gold/Silver/Bronze standings ordered by mark and server-recorded completion time.
 - 2026-12-20 — Added admin-only SQLite database download and validated upload/replacement endpoints (`/api/quiz/database/**`)
   with automatic `.bak-*.sqlite` safety backup, multipart upload limits (`100MB`), and the **Database** admin view in `lab-quiz.js`.
+- 2026-12-20 — Added `ReloadableDataSource` so database upload/replacement drains active connections, closes the HikariCP pool
+  to release SQLite OS file locks, deletes stale `-wal`/`-shm`/`-journal` sidecars, swaps the file, and reconnects a fresh pool
+  for Spring and MyBatis.
+- 2026-12-20 — Added course ID and lab ID filters, best-first ranking (score percentage, then completion time), and
+  response-chained 30-second auto-refresh to **Quiz results** via `/api/quiz/attempts` (`courseId`, `labId`, `sort=best`).

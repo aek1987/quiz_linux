@@ -386,8 +386,8 @@ public final class QuizModels {
     }
 
     public static class Attempt {
-        private Long id, courseId, studentId;
-        private String courseTitle, studentName, difficulty, startedAt, completedAt;
+        private Long id, courseId, labId, studentId;
+        private String courseTitle, labTitle, studentName, difficulty, startedAt, completedAt;
         private Integer score, total, partNo;
         private Long durationMs;
 
@@ -415,8 +415,16 @@ public final class QuizModels {
             return courseId;
         }
 
+        public Long labId() {
+            return labId;
+        }
+
         public String courseTitle() {
             return courseTitle;
+        }
+
+        public String labTitle() {
+            return labTitle;
         }
 
         public Long studentId() {
@@ -471,12 +479,28 @@ public final class QuizModels {
             courseId = v;
         }
 
+        public Long getLabId() {
+            return labId;
+        }
+
+        public void setLabId(Long v) {
+            labId = v;
+        }
+
         public String getCourseTitle() {
             return courseTitle;
         }
 
         public void setCourseTitle(String v) {
             courseTitle = v;
+        }
+
+        public String getLabTitle() {
+            return labTitle;
+        }
+
+        public void setLabTitle(String v) {
+            labTitle = v;
         }
 
         public Long getStudentId() {

@@ -40,7 +40,9 @@
     <resultMap id="attempt" type="dz.quiz.quiz.QuizModels$Attempt">
         <id property="id" column="id"/>
         <result property="courseId" column="course_id"/>
+        <result property="labId" column="lab_id"/>
         <result property="courseTitle" column="course_title"/>
+        <result property="labTitle" column="lab_title"/>
         <result property="studentId" column="student_id"/>
         <result property="studentName" column="student_name"/>
         <result property="difficulty" column="difficulty"/>
@@ -214,7 +216,7 @@
     </insert>
     <select id="lastAttemptId" resultType="long">SELECT last_insert_rowid()</select>
     <select id="pendingAttempt" resultMap="attempt">
-        SELECT a.*,l.lab_no,c.title AS course_title,s.display_name AS student_name
+        SELECT a.*,l.lab_no,l.title AS lab_title,c.title AS course_title,s.display_name AS student_name
         FROM quiz_attempts a JOIN quiz_labs l ON l.id=a.lab_id
         JOIN quiz_courses c ON c.id=a.course_id JOIN quiz_students s ON s.id=a.student_id
         WHERE a.id=#{id} AND a.student_id=#{studentId} AND a.course_id=#{courseId} AND a.completed_at IS NULL
@@ -236,11 +238,27 @@
         INTEGER))
         WHERE id=#{id} AND completed_at IS NULL
     </update>
-    <select id="attempts" resultMap="attempt">SELECT a.*,l.lab_no,c.title course_title,s.display_name student_name FROM
-        quiz_attempts a JOIN quiz_courses c
-        ON c.id=a.course_id JOIN quiz_labs l ON l.id=a.lab_id JOIN quiz_students s ON s.id=a.student_id
-        WHERE a.completed_at IS NOT NULL AND (#{studentId} IS NULL OR a.student_id=#{studentId}) ORDER BY a.started_at
-        DESC
+    <select id="attempts" resultMap="attempt">
+        SELECT a.*,l.lab_no,l.title AS lab_title,c.title course_title,s.display_name student_name
+        FROM quiz_attempts a
+        JOIN quiz_courses c ON c.id=a.course_id
+        JOIN quiz_labs l ON l.id=a.lab_id
+        JOIN quiz_students s ON s.id=a.student_id
+        WHERE a.completed_at IS NOT NULL
+        AND (#{studentId} IS NULL OR a.student_id=#{studentId})
+        <if test="courseId != null">AND a.course_id=#{courseId}</if>
+        <if test="labId != null">AND a.lab_id=#{labId}</if>
+        <choose>
+            <when test="sortBest">
+                ORDER BY CASE WHEN a.total &gt; 0 THEN 1.0 * a.score / a.total ELSE 0 END DESC,
+                CASE WHEN a.duration_ms &gt; 0 THEN a.duration_ms ELSE 9223372036854775807 END ASC,
+                COALESCE(a.completed_at, a.started_at) DESC,
+                a.id DESC
+            </when>
+            <otherwise>
+                ORDER BY a.started_at DESC
+            </otherwise>
+        </choose>
     </select>
     <select id="leaderboard" resultMap="leaderboardEntry">
         WITH ranked_attempts AS (

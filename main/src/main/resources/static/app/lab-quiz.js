@@ -11,6 +11,15 @@ let databaseInfo = null;
 let databaseInfoLoaded = false;
 let loadingDatabaseInfo = false;
 let databaseStatus = null;
+const RESULTS_REFRESH_INTERVAL_MS = 30000;
+const resultsFilters = {courseId: '', labId: ''};
+let resultsRows = [];
+let resultsLoading = false;
+let resultsError = null;
+let resultsLastUpdated = null;
+let resultsRefreshTimer = null;
+let resultsRequestToken = 0;
+let resultsPageActive = false;
 
 function questionPrompt(question) {
   try {
@@ -115,6 +124,27 @@ Object.assign(translations, {
   'The uploaded file is validated (SQLite header, integrity check, and required tables) before replacing the active database.': {
     fr: 'Le fichier importé est vérifié (en-tête SQLite, intégrité et tables requises) avant de remplacer la base active.',
     ar: 'يتم التحقق من الملف المرفوع (ترويسة SQLite، فحص السلامة، والجداول المطلوبة) قبل استبدال القاعدة النشطة.'
+  },
+  'All labs': {fr: 'Tous les labs', ar: 'كل المختبرات'},
+  'Refresh': {fr: 'Actualiser', ar: 'تحديث'},
+  'Refreshing…': {fr: 'Actualisation…', ar: 'جارٍ التحديث…'},
+  'Auto-refresh every 30s': {fr: 'Actualisation auto toutes les 30 s', ar: 'تحديث تلقائي كل 30 ثانية'},
+  'Last updated:': {fr: 'Dernière mise à jour :', ar: 'آخر تحديث:'},
+  'Reset filters': {fr: 'Réinitialiser', ar: 'إعادة ضبط الفلاتر'},
+  'Ordered from best score to lowest': {
+    fr: 'Classés du meilleur score au plus bas',
+    ar: 'مرتبة من الأعلى إلى الأدنى'
+  },
+  'Rank': {fr: 'Rang', ar: 'الترتيب'},
+  'Time': {fr: 'Temps', ar: 'الوقت'},
+  'No results match these filters.': {
+    fr: 'Aucun résultat ne correspond à ces filtres.',
+    ar: 'لا توجد نتائج تطابق عوامل التصفية.'
+  },
+  'Showing results:': {fr: 'Résultats affichés :', ar: 'النتائج المعروضة:'},
+  'Could not refresh results:': {
+    fr: 'Impossible d’actualiser les résultats :',
+    ar: 'تعذر تحديث النتائج:'
   }
 });
 
@@ -201,6 +231,17 @@ resultMotionStyle.textContent = `
   .db-status.err{background:#fff3f1;border-color:#f0ccc6;color:#9f3834}
   .db-actions-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
   .db-path{display:block;color:var(--muted);font-size:12px;word-break:break-all;margin:0 0 14px}
+  .results-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:15px}
+  .results-toolbar .filters{margin-bottom:0;align-items:center}
+  .results-live-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+  .results-live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);flex:0 0 8px}
+  .results-live-dot.loading{background:var(--blue);animation:results-pulse 1s ease-in-out infinite}
+  .results-live-dot.error{background:var(--red)}
+  .results-rank-badge{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border-radius:99px;font-size:12px;font-weight:750;background:#f0f3f7;color:#4a5564;font-variant-numeric:tabular-nums}
+  .results-rank-badge.gold{background:linear-gradient(145deg,#fff2ae,#dfa82e 70%,#f8d978);color:#6e4700}
+  .results-rank-badge.silver{background:linear-gradient(145deg,#fff,#aab6c4 70%,#e1e6ec);color:#3c4a59}
+  .results-rank-badge.bronze{background:linear-gradient(145deg,#ffe1c7,#b56b3d 70%,#e6a178);color:#5c2f17}
+  @keyframes results-pulse{0%,100%{opacity:1}50%{opacity:.35}}
 `;
 document.head.appendChild(resultMotionStyle);
 
@@ -214,7 +255,26 @@ window.navItems = function () {
 };
 window.render = function () {
   baseRender();
-  if (user?.role !== 'ADMIN') return;
+  if (user?.role !== 'ADMIN') {
+    stopResultsAutoRefresh();
+    return;
+  }
+  if (page !== 'results') {
+    stopResultsAutoRefresh();
+  }
+  if (page === 'results') {
+    const entering = !resultsPageActive;
+    resultsPageActive = true;
+    if (entering) {
+      resultsRows = filterAndSortCachedAttempts();
+      resultsError = null;
+    }
+    document.querySelector('#content').innerHTML = quizResultsPage();
+    bindResultsPage();
+    translatePage(document.querySelector('#content'));
+    if (entering) loadQuizResults();
+    return;
+  }
   if (page === 'simulation') {
     document.querySelector('#content').innerHTML = simulationPage();
     bindSimulationPage();
@@ -229,6 +289,243 @@ window.render = function () {
     if (!databaseInfoLoaded && !loadingDatabaseInfo) loadDatabaseInfo();
   }
 };
+
+function clearResultsRefreshTimer() {
+  if (resultsRefreshTimer) {
+    clearTimeout(resultsRefreshTimer);
+    resultsRefreshTimer = null;
+  }
+}
+
+function stopResultsAutoRefresh() {
+  clearResultsRefreshTimer();
+  resultsRequestToken++;
+  resultsLoading = false;
+  resultsPageActive = false;
+}
+
+function scheduleNextResultsRefresh() {
+  clearResultsRefreshTimer();
+  if (!resultsPageActive || page !== 'results' || user?.role !== 'ADMIN') return;
+  resultsRefreshTimer = setTimeout(() => {
+    loadQuizResults();
+  }, RESULTS_REFRESH_INTERVAL_MS);
+}
+
+function sortResultsBest(rows) {
+  return (rows || []).slice().sort((a, b) => {
+    const ratioA = Number(a.total) > 0 ? Number(a.score) / Number(a.total) : 0;
+    const ratioB = Number(b.total) > 0 ? Number(b.score) / Number(b.total) : 0;
+    if (ratioB !== ratioA) return ratioB - ratioA;
+    const durA = Number(a.durationMs) > 0 ? Number(a.durationMs) : Number.MAX_SAFE_INTEGER;
+    const durB = Number(b.durationMs) > 0 ? Number(b.durationMs) : Number.MAX_SAFE_INTEGER;
+    if (durA !== durB) return durA - durB;
+    const dateA = new Date(a.completedAt || a.date || a.startedAt || 0).getTime();
+    const dateB = new Date(b.completedAt || b.date || b.startedAt || 0).getTime();
+    if (dateB !== dateA) return dateB - dateA;
+    return (Number(b.id) || 0) - (Number(a.id) || 0);
+  });
+}
+
+function filterAndSortCachedAttempts() {
+  const filtered = (db.attempts || []).filter(attempt => {
+    if (resultsFilters.courseId && String(attempt.courseId) !== String(resultsFilters.courseId)) return false;
+    if (resultsFilters.labId && String(attempt.labId) !== String(resultsFilters.labId)) return false;
+    return true;
+  });
+  return sortResultsBest(filtered);
+}
+
+function availableResultsLabs() {
+  const labs = Array.isArray(db.labs) && db.labs.length
+    ? db.labs
+    : [];
+  if (labs.length) {
+    return resultsFilters.courseId
+      ? labs.filter(lab => String(lab.courseId) === String(resultsFilters.courseId))
+      : labs;
+  }
+  const byId = new Map();
+  (db.attempts || []).concat(resultsRows || []).forEach(attempt => {
+    if (attempt.labId == null) return;
+    if (resultsFilters.courseId && String(attempt.courseId) !== String(resultsFilters.courseId)) return;
+    if (!byId.has(Number(attempt.labId))) {
+      byId.set(Number(attempt.labId), {
+        id: attempt.labId,
+        courseId: attempt.courseId,
+        labNo: attempt.partNo || 1,
+        title: attempt.labTitle || ('Lab ' + (attempt.partNo || 1))
+      });
+    }
+  });
+  return Array.from(byId.values()).sort((a, b) => Number(a.courseId) - Number(b.courseId) || Number(a.labNo) - Number(b.labNo));
+}
+
+function formatLabOptionLabel(lab, includeCourse) {
+  const title = lab.title || ('Lab ' + lab.labNo);
+  const labText = /^lab\s+/i.test(title) ? title : 'Lab ' + lab.labNo + ' · ' + title;
+  const course = includeCourse ? courseBy(lab.courseId) : null;
+  const labelText = course ? course.title + ' — ' + labText : labText;
+  return labelText + ' (#' + lab.id + ')';
+}
+
+function resultsLabOptionsHtml() {
+  const includeCourse = !resultsFilters.courseId;
+  const labs = availableResultsLabs();
+  return '<option value="">' + esc(tr('All labs')) + '</option>' +
+    labs.map(lab => '<option value="' + lab.id + '" ' +
+      (String(resultsFilters.labId) === String(lab.id) ? 'selected' : '') + '>' +
+      esc(formatLabOptionLabel(lab, includeCourse)) + '</option>').join('');
+}
+
+function resultsStatusInnerHtml() {
+  const dotClass = resultsLoading ? 'loading' : resultsError ? 'error' : '';
+  const statusText = resultsLoading
+    ? tr('Refreshing…')
+    : resultsError
+      ? tr('Could not refresh results:') + ' ' + resultsError
+      : tr('Auto-refresh every 30s');
+  const updatedHtml = resultsLastUpdated
+    ? '<span>' + esc(tr('Last updated:')) + ' ' + esc(resultsLastUpdated.toLocaleTimeString()) + '</span>'
+    : '';
+  return '<span class="results-live-dot ' + dotClass + '" aria-hidden="true"></span>' +
+    '<span>' + esc(statusText) + '</span>' +
+    updatedHtml;
+}
+
+function resultsTableInnerHtml(rows) {
+  const body = rows.length
+    ? rows.map((attempt, index) => {
+      const rank = index + 1;
+      const rankClass = rank === 1 ? 'gold' : rank === 2 ? 'silver' : rank === 3 ? 'bronze' : '';
+      const pct = Number(attempt.total) > 0 ? Math.round((Number(attempt.score) / Number(attempt.total)) * 100) : 0;
+      const labLabel = attempt.labTitle
+        ? (/^lab\s+/i.test(attempt.labTitle) ? attempt.labTitle : 'Lab ' + (attempt.partNo || 1) + ' · ' + attempt.labTitle)
+        : 'Lab ' + (attempt.partNo || 1);
+      const timeText = Number(attempt.durationMs) > 0 ? displayTime(attempt.durationMs) : '—';
+      const completedDate = attempt.date || attempt.completedAt || attempt.startedAt;
+      return '<tr>' +
+        '<td><span class="results-rank-badge ' + rankClass + '">#' + rank + '</span></td>' +
+        '<td><b>' + esc(attempt.studentName || 'Learner') + '</b></td>' +
+        '<td>' + esc(attempt.courseTitle || '—') + '</td>' +
+        '<td>' + esc(labLabel) + '</td>' +
+        '<td>' + esc(label(attempt.difficulty)) + '</td>' +
+        '<td><b>' + attempt.score + '/' + attempt.total + '</b> · ' + pct + '%</td>' +
+        '<td>' + esc(timeText) + '</td>' +
+        '<td>' + (completedDate ? esc(new Date(completedDate).toLocaleString()) : '—') + '</td>' +
+        '</tr>';
+    }).join('')
+    : '<tr><td colspan="8">' + empty(tr('No results match these filters.')) + '</td></tr>';
+
+  return '<table class="table"><thead><tr>' +
+    '<th>' + esc(tr('Rank')) + '</th>' +
+    '<th>' + esc(tr('Learner')) + '</th>' +
+    '<th>' + esc(tr('Course')) + '</th>' +
+    '<th>' + esc(tr('Lab')) + '</th>' +
+    '<th>' + esc(tr('Level')) + '</th>' +
+    '<th>Score</th>' +
+    '<th>' + esc(tr('Time')) + '</th>' +
+    '<th>' + esc(tr('Completed')) + '</th>' +
+    '</tr></thead><tbody>' + body + '</tbody></table>';
+}
+
+function quizResultsPage() {
+  const courseOptions = '<option value="">' + esc(tr('All courses')) + '</option>' +
+    db.courses.map(course => '<option value="' + course.id + '" ' +
+      (String(resultsFilters.courseId) === String(course.id) ? 'selected' : '') + '>' +
+      esc(course.title + ' (#' + course.id + ')') + '</option>').join('');
+  const hasFilters = Boolean(resultsFilters.courseId || resultsFilters.labId);
+  return '<div class="heading"><div><div class="eyebrow">Insights</div><h1>' + esc(tr('Quiz results')) + '</h1>' +
+    '<p>' + esc(tr('Completed assessments and learner scores.')) + ' · ' + esc(tr('Ordered from best score to lowest')) + '</p></div>' +
+    '<button type="button" class="btn" id="refreshResultsBtn" ' + (resultsLoading ? 'disabled' : '') + '>' +
+    esc(tr(resultsLoading ? 'Refreshing…' : 'Refresh')) + '</button></div>' +
+    '<div class="results-toolbar"><div class="filters">' +
+    '<select class="select" id="resultsCourseFilter" aria-label="Course">' + courseOptions + '</select>' +
+    '<select class="select" id="resultsLabFilter" aria-label="Lab">' + resultsLabOptionsHtml() + '</select>' +
+    '<button type="button" class="btn" id="resetResultsFilters" ' + (hasFilters ? '' : 'disabled') + '>' + esc(tr('Reset filters')) + '</button>' +
+    '</div><div class="results-live-meta" id="resultsStatus" role="status" aria-live="polite">' + resultsStatusInnerHtml() + '</div></div>' +
+    '<div class="panel"><div class="panel-head"><div><p id="resultsCount">' + esc(tr('Showing results:')) + ' ' + resultsRows.length + '</p></div></div>' +
+    '<div class="table-wrap" id="resultsTableContainer">' + resultsTableInnerHtml(resultsRows) + '</div></div>';
+}
+
+function updateResultsDom() {
+  if (!resultsPageActive || page !== 'results') return;
+  const statusEl = document.querySelector('#resultsStatus');
+  if (statusEl) statusEl.innerHTML = resultsStatusInnerHtml();
+  const tableEl = document.querySelector('#resultsTableContainer');
+  if (tableEl) tableEl.innerHTML = resultsTableInnerHtml(resultsRows);
+  const countEl = document.querySelector('#resultsCount');
+  if (countEl) countEl.textContent = tr('Showing results:') + ' ' + resultsRows.length;
+  const refreshBtn = document.querySelector('#refreshResultsBtn');
+  if (refreshBtn) {
+    refreshBtn.disabled = resultsLoading;
+    refreshBtn.textContent = tr(resultsLoading ? 'Refreshing…' : 'Refresh');
+  }
+  const resetBtn = document.querySelector('#resetResultsFilters');
+  if (resetBtn) resetBtn.disabled = !(resultsFilters.courseId || resultsFilters.labId);
+}
+
+function bindResultsPage() {
+  document.querySelector('#resultsCourseFilter')?.addEventListener('change', event => {
+    resultsFilters.courseId = event.target.value;
+    if (resultsFilters.labId) {
+      const stillValid = availableResultsLabs().some(lab => String(lab.id) === String(resultsFilters.labId));
+      if (!stillValid) resultsFilters.labId = '';
+    }
+    const labSelect = document.querySelector('#resultsLabFilter');
+    if (labSelect) labSelect.innerHTML = resultsLabOptionsHtml();
+    loadQuizResults();
+  });
+  document.querySelector('#resultsLabFilter')?.addEventListener('change', event => {
+    resultsFilters.labId = event.target.value;
+    loadQuizResults();
+  });
+  document.querySelector('#resetResultsFilters')?.addEventListener('click', () => {
+    resultsFilters.courseId = '';
+    resultsFilters.labId = '';
+    const courseSelect = document.querySelector('#resultsCourseFilter');
+    if (courseSelect) courseSelect.value = '';
+    const labSelect = document.querySelector('#resultsLabFilter');
+    if (labSelect) labSelect.innerHTML = resultsLabOptionsHtml();
+    loadQuizResults();
+  });
+  document.querySelector('#refreshResultsBtn')?.addEventListener('click', () => {
+    if (!resultsLoading) loadQuizResults();
+  });
+}
+
+async function loadQuizResults() {
+  clearResultsRefreshTimer();
+  if (!resultsPageActive || page !== 'results' || user?.role !== 'ADMIN') return;
+  const requestToken = ++resultsRequestToken;
+  resultsLoading = true;
+  updateResultsDom();
+  let stopPolling = false;
+  try {
+    const params = new URLSearchParams({sort: 'best'});
+    if (resultsFilters.courseId) params.set('courseId', resultsFilters.courseId);
+    if (resultsFilters.labId) params.set('labId', resultsFilters.labId);
+    const data = await api('/attempts?' + params.toString());
+    if (requestToken !== resultsRequestToken || !resultsPageActive || page !== 'results' || user?.role !== 'ADMIN') return;
+    resultsRows = (Array.isArray(data) ? data : []).map(attempt => ({
+      ...attempt,
+      date: attempt.completedAt || attempt.startedAt,
+      studentId: attempt.studentId ?? user.id
+    }));
+    resultsError = null;
+    resultsLastUpdated = new Date();
+  } catch (error) {
+    if (requestToken !== resultsRequestToken || !resultsPageActive || page !== 'results' || user?.role !== 'ADMIN') return;
+    resultsError = error.message;
+    if (error.status === 401) stopPolling = true;
+  } finally {
+    if (requestToken === resultsRequestToken) {
+      resultsLoading = false;
+      updateResultsDom();
+      if (!stopPolling) scheduleNextResultsRefresh();
+    }
+  }
+}
 
 function formatFileSize(bytes) {
   const size = Number(bytes) || 0;

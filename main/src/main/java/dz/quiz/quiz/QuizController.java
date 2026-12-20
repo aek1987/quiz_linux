@@ -192,9 +192,13 @@ public class QuizController {
     }
 
     @GetMapping("/attempts")
-    public List<Attempt> attempts(Authentication auth) {
+    public List<Attempt> attempts(
+            @RequestParam(required = false) Long courseId,
+            @RequestParam(required = false) Long labId,
+            @RequestParam(required = false) String sort,
+            Authentication auth) {
         Student s = profile(auth);
-        return service.attempts(admin(auth) ? null : s.id());
+        return service.attempts(admin(auth) ? null : s.id(), courseId, labId, sort);
     }
 
     @PostMapping("/courses/{courseId}/attempts/start")

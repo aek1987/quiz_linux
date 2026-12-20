@@ -3,11 +3,9 @@ package dz.quiz.config.mybatis;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.boot.jdbc.DataSourceBuilder;
 import org.springframework.beans.factory.annotation.Value;
 
 import java.io.IOException;
-import javax.sql.DataSource;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
@@ -23,19 +21,21 @@ public class DbConfig {
     private String configFile;
 
     @Bean
-    public DataSource dataSource() {
-        String jdbcUrl = resolveJdbcUrl();
-        ensureDatabaseDirectory(jdbcUrl);
+    public ReloadableDataSource dataSource() {
+        String jdbcUrl = prepareActiveJdbcUrl();
 
         System.out.println("========== DATABASE CONFIGURATION ==========");
         System.out.println("DB_FILE = " + System.getenv("DB_FILE"));
         System.out.println("SQLite JDBC URL = " + jdbcUrl);
         System.out.println("============================================");
 
-        return DataSourceBuilder.create()
-                .driverClassName("org.sqlite.JDBC")
-                .url(jdbcUrl)
-                .build();
+        return new ReloadableDataSource(this::prepareActiveJdbcUrl);
+    }
+
+    public String prepareActiveJdbcUrl() {
+        String jdbcUrl = resolveJdbcUrl();
+        ensureDatabaseDirectory(jdbcUrl);
+        return jdbcUrl;
     }
 
     public String resolveJdbcUrl() {

@@ -1,8 +1,7 @@
 package dz.quiz.quiz;
 
-import com.zaxxer.hikari.HikariDataSource;
-import com.zaxxer.hikari.HikariPoolMXBean;
 import dz.quiz.config.mybatis.DbConfig;
+import dz.quiz.config.mybatis.ReloadableDataSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ContentDisposition;
@@ -20,7 +19,6 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
-import javax.sql.DataSource;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -67,10 +65,10 @@ public class QuizDatabaseController {
 
     private final Object dbLock = new Object();
     private final DbConfig dbConfig;
-    private final DataSource dataSource;
+    private final ReloadableDataSource dataSource;
     private final QuizSchemaInitializer schemaInitializer;
 
-    public QuizDatabaseController(DbConfig dbConfig, DataSource dataSource, QuizSchemaInitializer schemaInitializer) {
+    public QuizDatabaseController(DbConfig dbConfig, ReloadableDataSource dataSource, QuizSchemaInitializer schemaInitializer) {
         this.dbConfig = dbConfig;
         this.dataSource = dataSource;
         this.schemaInitializer = schemaInitializer;
@@ -158,7 +156,6 @@ public class QuizDatabaseController {
 
                 replaceDatabaseFile(tempUpload, activeFile);
                 tempUpload = null;
-                evictPoolConnections();
                 schemaInitializer.initialize();
             }
 
@@ -314,16 +311,21 @@ public class QuizDatabaseController {
         }
     }
 
-    private void replaceDatabaseFile(Path tempUpload, Path activeFile) throws IOException {
+    private void replaceDatabaseFile(Path tempUpload, Path activeFile) throws IOException, SQLException {
+        dataSource.executeWhileDisconnected(() -> moveDatabaseFile(tempUpload, activeFile));
+    }
+
+    private void moveDatabaseFile(Path tempUpload, Path activeFile) throws IOException {
         Path walFile = activeFile.resolveSibling(activeFile.getFileName().toString() + "-wal");
         Path shmFile = activeFile.resolveSibling(activeFile.getFileName().toString() + "-shm");
+        Path journalFile = activeFile.resolveSibling(activeFile.getFileName().toString() + "-journal");
         IOException lastError = null;
 
         for (int attempt = 1; attempt <= 6; attempt++) {
-            evictPoolConnections();
             try {
                 Files.deleteIfExists(walFile);
                 Files.deleteIfExists(shmFile);
+                Files.deleteIfExists(journalFile);
                 try {
                     Files.move(tempUpload, activeFile, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
                 } catch (AtomicMoveNotSupportedException unsupported) {
@@ -342,15 +344,6 @@ public class QuizDatabaseController {
             }
         }
         throw lastError != null ? lastError : new IOException("Could not replace the SQLite database file.");
-    }
-
-    private void evictPoolConnections() {
-        if (dataSource instanceof HikariDataSource hikari) {
-            HikariPoolMXBean pool = hikari.getHikariPoolMXBean();
-            if (pool != null) {
-                pool.softEvictConnections();
-            }
-        }
     }
 
     private String buildDownloadFilename(Path activeFile) {

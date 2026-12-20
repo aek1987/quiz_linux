@@ -103,7 +103,12 @@ public class QuizService {
     }
 
     public List<Attempt> attempts(Long studentId) {
-        return mapper.attempts(studentId);
+        return attempts(studentId, null, null, null);
+    }
+
+    public List<Attempt> attempts(Long studentId, Long courseId, Long labId, String sort) {
+        boolean sortBest = "best".equalsIgnoreCase(sort);
+        return mapper.attempts(studentId, courseId, labId, sortBest);
     }
 
     public List<Note> notes(long studentId) {

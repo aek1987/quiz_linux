@@ -57,7 +57,7 @@ public interface QuizMapper {
     int markStudentAdmin(@Param("id") long id);
     int insertResult(@Param("attemptId") long attemptId, @Param("questionId") long questionId, @Param("answerId") Long answerId, @Param("correct") boolean correct);
     int finishAttempt(@Param("id") long id, @Param("score") int score);
-    List<Attempt> attempts(@Param("studentId") Long studentId);
+    List<Attempt> attempts(@Param("studentId") Long studentId, @Param("courseId") Long courseId, @Param("labId") Long labId, @Param("sortBest") boolean sortBest);
 
     List<LeaderboardEntry> leaderboard(@Param("courseId") long courseId, @Param("labId") long labId, @Param("difficulty") String difficulty);
 
