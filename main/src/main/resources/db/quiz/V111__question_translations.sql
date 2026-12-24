@@ -1,1 +1,0 @@
-ALTER TABLE quiz_questions ADD COLUMN prompt_translations TEXT;
